@@ -1,10 +1,14 @@
-#' @srrstats {G5.2} Tests exercise successful calls and error conditions for
-#' the kardl package settings system (`kardl_set()`, `kardl_get()`,
-#' `kardl_reset()`).
-#' @srrstats {G5.3} Checks that default settings match documented values
-#' (maxlag = 4L, criterion = "AIC", different_asym_lag = TRUE).
-#' @srrstats {G5.4a} Uses deterministic known defaults to verify the settings
-#' round-trip through set -> get -> reset.
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+
 test_that("Settings can be set, retrieved, and reset", {
   kardl_reset()
   default_settings <- kardl_get()
@@ -30,10 +34,11 @@ test_that("Settings can be set, retrieved, and reset", {
 
 #'
 #'
-#' @srrstats {G5.2} Tests that the .onLoad and .onAttach functions properly set
-#' default options and that the reset function works as intended, including the
-#' exclude argument functionality.
-#'
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 
 test_that("zzz.R functions work correctly", {
   # Test .onLoad / options
@@ -53,10 +58,11 @@ test_that("zzz.R functions work correctly", {
   options(old_opts)
 })
 
-#' @srrstats {G5.2} Tests that kardl_get returns correct values for existing
-#' options and produces an informative error when requesting an invalid option
-#' name.
-#'
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 
 test_that("kardl_get returns correct values and errors", {
   kardl_reset()
@@ -71,7 +77,11 @@ test_that("kardl_get returns correct values and errors", {
   )
 })
 
-#' @srrstats {G5.2} Tests that kardl_set successfully updates valid options and
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 
 test_that("kardl_set invalidates option names", {
   expect_error(

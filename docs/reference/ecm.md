@@ -2,11 +2,16 @@
 
 **\[experimental\]**
 
-The `ecm` function estimates a restricted Error Correction Model (ECM)
-based on the provided data and model specification. This function is
-designed to test for cointegration using the PSS t Bound test, which
-assesses the presence of a long-term equilibrium relationship between
-the dependent variable and the independent variables in the model.
+Fit a two-stage error-correction model: first regress lagged dependent
+levels on the long-run regressor levels, then include the resulting
+residual as `EcmRes` in the short-run difference regression. This
+estimator is distinct from the unrestricted conditional ECM fitted by
+[`kardl()`](https://karamelikli.github.io/kardl/reference/kardl.md). PSS
+bounds critical values are not validated here for its generated
+error-correction residual; use
+[`kardl()`](https://karamelikli.github.io/kardl/reference/kardl.md) for
+the implemented F/t bounds sequence. The adjustment coefficient by
+itself does not establish cointegration or dynamic stability.
 
 ## Usage
 
@@ -19,7 +24,8 @@ ecm(
   criterion = NULL,
   different_asym_lag = NULL,
   batch = NULL,
-  ...
+  ...,
+  selection_sample = "candidate"
 )
 ```
 
@@ -61,8 +67,16 @@ ecm(
       `Asymmetric(x1 + x3)` applies asymmetric decomposition in both
       dynamics.
 
-  A **trend** term may be included to capture deterministic linear time
-  trends by simply adding `trend` to the formula.
+  A bare `trend` term generates the observation index `1, ..., n` as a
+  deterministic linear time trend. If the data already contain a column
+  named `trend`, this syntax raises an error rather than silently using
+  that column. Use `deterministic(trend)` without a bare `trend` to
+  include the supplied column as a fixed control; this does not activate
+  the generated-trend flag used for automatic bounds-case selection.
+  Rename the column to use it as a response or dynamic regressor, or to
+  include it alongside a generated trend. Dot notation excludes the
+  reserved name `trend`; include it explicitly via
+  `deterministic(trend)` if needed.
 
   The formula also supports the use of `.` to represent all available
   regressors in the supplied data (excluding the dependent variable),
@@ -108,8 +122,9 @@ ecm(
 - maxlag:
 
   An integer specifying the maximum number of lags to be considered for
-  the model. The default value is `4`. This parameter sets an upper
-  limit on the lag length during the model estimation process.
+  the model. The factory setting is `4L`; `NULL` inherits the current
+  setting. This parameter sets an upper limit on the lag length during
+  the model estimation process.
 
   ***details***
 
@@ -135,12 +150,24 @@ ecm(
     values (e.g., `maxlag = 8`) may be appropriate, though this
     increases computational time.
 
+  Grid search modes `"grid"` and `"grid_custom"` require `maxlag >= 2`.
+  They enumerate lagged dependent differences from 1 to `maxlag - 1`,
+  and regressor differences from 0 to `maxlag - 1`. A value of 1 gives
+  an empty grid and is rejected explicitly. Use a numeric `mode` vector
+  to specify the desired lags directly. These lag counts refer to
+  differences in the conditional ECM, not the levels-ARDL orders.
+  Function-valued criteria use `"quick"` or `"grid_custom"`; the
+  tabulated `"grid"` mode supports built-in criteria only.
+
 - mode:
 
   Specifies the mode of estimation and output control. This parameter
   determines how the function handles lag estimation and what kind of
   feedback or control is provided during the process. The available
-  options are:
+  options are: Automatic modes require one non-missing character value
+  without dimensions: `"quick"`, `"grid"` or `"grid_custom"`. Multiple
+  names, unknown names, and character matrices/arrays are rejected
+  before lag selection. Numeric fixed-lag orders are described below.
 
   - **"quick"** (default): Displays progress and messages in the console
     while the function estimates the optimal lag values. This mode is
@@ -190,8 +217,20 @@ ecm(
     - When using a numeric vector, ensure the order of lag values
       matches the variables in your formula.
 
-    - If using named vectors, double-check the variable names to avoid
-      mismatches or unintended results.
+    - Fixed lag orders must be a nonempty, finite plain numeric vector
+      with integer or double storage, no class and no matrix/array
+      dimensions. Factors, dates, date-times, durations and `AsIs`
+      objects are refused before arithmetic; class or unit information
+      is not silently stripped. Supply ordinary numeric lag counts after
+      checking their meaning. Existing whole-number and nonnegative
+      requirements still apply.
+
+    - Named vectors must give each expected model component exactly
+      once, with no missing, empty, duplicate or unknown names.
+      Reordered valid names are supported. The error lists expected
+      names, including the dependent variable and separate
+      positive/negative short-run components. Fixed deterministic
+      controls do not consume lag-vector entries.
 
     - This mode bypasses the automatic lag optimization and assumes the
       user-defined lags are correct.
@@ -231,7 +270,20 @@ ecm(
 - different_asym_lag:
 
   A logical value indicating whether to allow different lag lengths for
-  positive and negative decompositions.
+  the positive and negative partial-sum decompositions of asymmetric
+  regressors.
+
+  - `TRUE` (default): positive and negative branches may receive
+    different lag orders within the chosen search.
+
+  - `FALSE`: the same lag order is imposed on both branches.
+
+  When `different_asym_lag = TRUE` the short-run symmetry test (see
+  [`symmetrytest`](https://karamelikli.github.io/kardl/reference/symmetrytest.md))
+  compares the cumulative sums of the two branches, which may contain
+  unequal numbers of coefficients. Lag selection is performed on the
+  same data that is subsequently used for the symmetry test; the
+  reported test statistic does not account for this selection.
 
 - batch:
 
@@ -248,6 +300,16 @@ ecm(
   Additional arguments that can be passed to the function. These
   arguments can be used to specify other settings or parameters that are
   not explicitly defined in the main arguments.
+
+- selection_sample:
+
+  A fully named, per-call policy: `"candidate"` retains existing
+  candidate-specific rows (default); `"common"` uses complete cases of
+  the maximum-lag union of the automatic search. It is not a
+  [`kardl_set()`](https://karamelikli.github.io/kardl/reference/kardl_set.md)
+  option. Common mode requires unweighted OLS without forwarded weights,
+  offset, subset or na.action; numeric fixed-lag mode is not supported
+  with this policy.
 
 ## Value
 
@@ -284,90 +346,64 @@ A list containing the results of the restricted ECM test, including:
 - **model**: The fitted linear model object of class `lm` representing
   the estimated ARDL or NARDL model.
 
-## Hypothesis testing
+## Details
 
-The null and alternative hypotheses for the restricted ECM test are as
-follows:
+The optional `selection_sample` policy applies to the initial
+[`kardl()`](https://karamelikli.github.io/kardl/reference/kardl.md)
+search only. It does not validate the separate two-stage
+error-correction estimator's bounds reference or provide structural
+inference.
 
-\$\$\mathbf{H\_{0}:} \theta = 0\$\$ \$\$\mathbf{H\_{1}:} \theta \neq
-0\$\$
+## Methodological basis
 
-The null hypothesis (\\H\_{0}\\) states that there is no cointegration
-in the model, meaning that the long-run relationship between the
-variables is not significant. The alternative hypothesis (\\H\_{1}\\)
-suggests that there is cointegration, indicating a significant long-term
-relationship between the variables.
+Engle and Granger (1987) provide the cointegration/error-correction
+representation and two-step estimation background. Here the
+implementation first estimates the lagged-level regression and then uses
+its generated residual in a selected short-run equation, as described
+above. This reference does not supply PSS critical values for that
+generated residual or justify its ordinary regression t statistic as a
+cointegration test. The first-stage normalization differs from the
+unrestricted conditional ECM route documented in
+[`kardl`](https://karamelikli.github.io/kardl/reference/kardl.md).
 
-The test statistic is calculated as the t-statistic of the coefficient
-of the error correction term (\\\theta\\) in the ECM model. If the
-absolute value of the t-statistic exceeds the critical value from the
-PSS t Bound table, we reject the null hypothesis in favor of the
-alternative hypothesis, indicating that cointegration is present.
+## Scope and assumptions
 
-The cases for the restricted ECM Bound test are defined as follows:
+The package fits one response conditional on multiple regressors through
+[`stats::lm()`](https://rdrr.io/r/stats/lm.html). It does not estimate a
+joint multivariate feedback system or impose instruments, exclusion/sign
+restrictions, or another structural shock identification design. Dynamic
+multipliers describe specified regressor changes conditional on that
+fitted equation. A policy rate change or positive/negative partial sum
+is not automatically an exogenous policy shock; see Nakamura and
+Steinsson (2018) for identification in macroeconomics.
 
-- `case 1`: No constant, no trend.
+The conditional ARDL/bounds framework requires suitable long-run forcing
+restrictions for the conditioning regressors, a justified deterministic
+case, relevant I(0)/I(1) orders excluding I(2), and adequate disturbance
+dynamics. Feedback/endogeneity can undermine the maintained conditional
+interpretation; adding lags does not itself verify those restrictions.
+Full lag dynamics determine stability. Information-criterion selection,
+non-rejection of a diagnostic, or a negative adjustment coefficient
+alone does not establish these conditions.
 
-  This case is used when the model does not include a constant term or a
-  trend term. It is suitable for models where the variables are
-  stationary and do not exhibit any long-term trends.
+There is no automatic structural-break detection or time-varying
+coefficient estimation. A supplied level-shift dummy does not
+automatically account for slope or variance breaks. No high-dimensional
+regularization, distributed fitting, or heavy-tail-robust
+estimator/calibration is provided. Large lag searches can become costly
+as regressor counts and lag bounds grow; `batch` partitions a grid
+search without launching workers or combining partitions automatically.
+No large-data benchmark is claimed.
 
-  The model is specified as follows:
-
-  \$\$ \begin{aligned} \Delta y_t = \sum\_{j=1}^{p} \gamma_j \Delta
-  y\_{t-j} + \sum\_{i=1}^{k} \sum\_{j=0}^{q_i} \beta\_{ij} \Delta
-  x\_{i,t-j} + \theta (y\_{t-1} - \sum\_{i=1}^{k} \alpha_i x\_{i,t-1}
-  ) + e_t \end{aligned} \$\$
-
-- `case 2`: Restricted constant, no trend.
-
-  This case is used when the model includes a constant term but no trend
-  term. It is suitable for models where the variables exhibit a
-  long-term relationship but do not have a trend component.
-
-  The model is specified as follows:
-
-  \$\$ \begin{aligned} \Delta y_t &= \sum\_{j=1}^{p} \gamma_j \Delta
-  y\_{t-j} + \sum\_{i=1}^{k} \sum\_{j=0}^{q_i} \beta\_{ij} \Delta
-  x\_{i,t-j} + \theta (y\_{t-1} - \alpha_0 - \sum\_{i=1}^{k} \alpha_i
-  x\_{i,t-1} ) + e_t \end{aligned} \$\$
-
-- `case 3`: Unrestricted constant, no trend.
-
-  This case is used when the model includes an unrestricted constant
-  term but no trend term. It is suitable for models where the variables
-  exhibit a long-term relationship with a constant but do not have a
-  trend component.
-
-  The model is specified as follows:
-
-  \$\$ \begin{aligned} \Delta y_t &= \sum\_{j=1}^{p} \gamma_j \Delta
-  y\_{t-j} + \sum\_{i=1}^{k} \sum\_{j=0}^{q_i} \beta\_{ij} \Delta
-  x\_{i,t-j} + \theta (y\_{t-1} - \alpha_0 - \sum\_{i=1}^{k} \alpha_i
-  x\_{i,t-1} ) + e_t \end{aligned} \$\$
-
-- `case 4`: Unrestricted Constant, restricted trend.
-
-  This case is used when the model includes an unrestricted constant
-  term and a restricted trend term. It is suitable for models where the
-  variables exhibit a long-term relationship with a constant and a trend
-  component.
-
-  The model is specified as follows:
-
-  \$\$ \begin{aligned} \Delta y_t &= \phi + \sum\_{j=1}^{p} \gamma_j
-  \Delta y\_{t-j} + \sum\_{i=1}^{k} \sum\_{j=0}^{q_i} \beta\_{ij} \Delta
-  x\_{i,t-j} + \theta (y\_{t-1} - \pi (t-1) - \sum\_{i=1}^{k} \alpha_i
-  x\_{i,t-1} ) + e_t \end{aligned} \$\$
-
-- `case 5`: Unrestricted constant, unrestricted trend.
-
-The Error Correction Model (ECM) is specified as follows:
-
-\$\$ \begin{aligned} \Delta y_t &= \phi + \varphi t + \sum\_{j=1}^{p}
-\gamma_j \Delta y\_{t-j} + \sum\_{i=1}^{k} \sum\_{j=0}^{q_i} \beta\_{ij}
-\Delta x\_{i,t-j} + \theta (y\_{t-1} - \sum\_{i=1}^{k} \alpha_i
-x\_{i,t-1} ) + e_t \end{aligned} \$\$
+Finite-moment and distribution assumptions for the chosen inference
+still matter with outliers or heavy tails. Arbitrary covariance
+substitutions do not automatically recalibrate PSS/Narayan bounds or
+multiplier intervals. The implemented
+[`bootstrap`](https://karamelikli.github.io/kardl/reference/bootstrap.md)
+uses independent centered residuals conditional on regressor paths and
+selected lags, assumes homoskedastic innovations, and does not account
+for lag selection or provide simultaneous bands, robust cointegration
+testing, or structural identification.
 
 ## Notation of reported coefficients
 
@@ -384,6 +420,16 @@ notation is used by default and remains valid unless modified through
 the
 [`kardl_set()`](https://karamelikli.github.io/kardl/reference/kardl_set.md)
 function.
+
+## References
+
+Engle, R. F. and Granger, C. W. J. (1987). Co-integration and error
+correction: representation, estimation, and testing. Econometrica,
+55(2), 251–276. [doi:10.2307/1913236](https://doi.org/10.2307/1913236) .
+
+Nakamura, E. and Steinsson, J. (2018). Identification in macroeconomics.
+Journal of Economic Perspectives, 32(3), 59–86.
+[doi:10.1257/jep.32.3.59](https://doi.org/10.1257/jep.32.3.59) .
 
 ## See also
 
@@ -415,62 +461,62 @@ ecm_model_grid
 #> 
 #> 
 #> Call:
-#> lm(formula = shortrun_eq, data = ecm_data)
+#> ecm(mode = "grid")
 #> 
 #> Coefficients:
 #>          (Intercept)                EcmRes    L1.d.DriversKilled  
-#>            1.760e+00            -1.122e+00             1.317e-01  
+#>            1.688e+00            -1.053e+00             5.880e-02  
 #> L0.d.PetrolPrice_POS  L0.d.PetrolPrice_NEG          L0.d.drivers  
-#>           -2.577e+02             1.038e+03             8.092e-02  
-#>                  law                 trend  
-#>            3.896e+00            -9.601e-03  
+#>           -2.285e+02             9.629e+02             8.138e-02  
+#>         L1.d.drivers                   law                 trend  
+#>            7.649e-03             3.816e+00            -9.604e-03  
 #> 
 #> 
 #> Notes:
-#>    • The coefficient of the error correction term (EcmRes) is less than -1. This may suggest over-adjustment or instability in the long-run relationship. 
+#>    • The error-correction coefficient (EcmRes) is -1.053; it is negative and its magnitude exceeds 1. This indicates overshooting in the error-correction component. Assess dynamic stability using the full lag structure. 
 #> 
 #> 
 
-# Checking the cointegration test results using Pesaran t test
-psst(ecm_model_grid)
-#> 
-#>  Pesaran-Shin-Smith (PSS) Bounds t-test for cointegration
-#> 
-#> data:  model
-#> t = -12.828
-#> alternative hypothesis: Cointegrating relationship exists
-#> 
+# Inspect the estimated two-stage adjustment coefficient
+coef(ecm_model_grid)["EcmRes"]
+#>    EcmRes 
+#> -1.053332 
 
-# Getting the details of psst result
-summary(psst(ecm_model_grid))
-#> KARDL Cointegration Test Summary
+# For bounds inference, fit an unrestricted conditional ECM
+bounds_model <- kardl(mode = "grid_custom")
+summary(psst(bounds_model))
+#> KARDL Bounds Test Summary
 #> 
-#> Pesaran-Shin-Smith (PSS) Bounds t-test for cointegration
+#> PSS auxiliary t-bounds statistic on the lagged dependent level
 #> 
-#> t statistic = -12.8280123
+#> t statistic = -9.522953
 #> 
-#> Critical Values (Lower & Upper Bounds):
-#>            L     U
-#>   10%  -3.13 -3.84
-#>   5%   -3.41 -4.16
-#>   2.5% -3.65 -4.42
-#>   1%   -3.96 -4.73
+#> Critical Values (I(0) & I(1) Bounds):
+#>          L     U
+#> 10%  -3.13 -3.84
+#> 5%   -3.41 -4.16
+#> 2.5% -3.65 -4.42
+#> 1%   -3.96 -4.73
 #> 
 #> Decision:
-#>   Reject H0 → Cointegration (at 1% level)
+#>   Reject H0: the tested restriction is rejected; a cointegration conclusion requires the remaining testing sequence and assumptions. (1% level)
 #> 
 #> Comparison:
-#>   At the 1% significance level, t (12.8280123) exceeds the upper bound (4.73).
-#>   This indicates that the variables tend to move together over  time.
-#>   Conclusion: There is strong evidence of a long-run relationship  (cointegration).
+#>   Compare the signed t statistic in the negative rejection tail; do not use its absolute value.
 #> 
 #> Hypotheses:
-#>   H0: Coef(EcmRes) = 0
-#>   H1: Coef(EcmRes) ≠ 0
+#>   H0: Coef(L1.DriversKilled) = 0
+#>   H1: Coef(L1.DriversKilled) < 0
 #> 
 #> Model Details:
 #>   Number of regressors (k): 3
-#>   Case: V 
+#>   Case: V
+#>   Effective observations: 190
+#>   Critical-value source: pss
+#> 
+#> Notes:
+#>   Automatic deterministic case 5 uses the fitted intercept/generated-trend convention; it does not select restricted deterministic hypotheses or verify their economic suitability.
+#>   Partial-sum specification: table k = 3 counts included regressor-level columns (excluding y and deterministic controls); a long-run positive/negative pair counts twice, short-run-only asymmetry does not. This is the package's lookup convention, not specification-specific PSS/Narayan calibration. The joint level test does not test separate cointegrating relationships for the components.
 
 # Using the grid_custom mode for faster execution without console output
 ecm_model <- ecm(
@@ -484,7 +530,7 @@ ecm_model
 #> 
 #> 
 #> Call:
-#> lm(formula = shortrun_eq, data = ecm_data)
+#> ecm(mode = "grid_custom", criterion = "HQ", batch = "2/3")
 #> 
 #> Coefficients:
 #>          (Intercept)                EcmRes    L1.d.DriversKilled  
@@ -496,7 +542,7 @@ ecm_model
 #> 
 #> 
 #> Notes:
-#>    • The coefficient of the error correction term (EcmRes) is less than -1. This may suggest over-adjustment or instability in the long-run relationship. 
+#>    • The error-correction coefficient (EcmRes) is -1.137; it is negative and its magnitude exceeds 1. This indicates overshooting in the error-correction component. Assess dynamic stability using the full lag structure. 
 #> 
 #> 
 
@@ -511,7 +557,7 @@ ecm_model2
 #> 
 #> 
 #> Call:
-#> lm(formula = shortrun_eq, data = ecm_data)
+#> ecm(mode = c(2, 1, 1, 3))
 #> 
 #> Coefficients:
 #>          (Intercept)                EcmRes    L1.d.DriversKilled  
@@ -527,7 +573,7 @@ ecm_model2
 #> 
 #> 
 #> Notes:
-#>    • The coefficient of the error correction term (EcmRes) is less than -1. This may suggest over-adjustment or instability in the long-run relationship. 
+#>    • The error-correction coefficient (EcmRes) is -1.151; it is negative and its magnitude exceeds 1. This indicates overshooting in the error-correction component. Assess dynamic stability using the full lag structure. 
 #> 
 #> 
 
@@ -535,7 +581,7 @@ ecm_model2
 summary(ecm_model2)
 #> 
 #> Call:
-#> lm(formula = shortrun_eq, data = ecm_data)
+#> ecm(mode = c(2, 1, 1, 3))
 #> 
 #> Residuals:
 #>     Min      1Q  Median      3Q     Max 
@@ -569,7 +615,8 @@ summary(ecm_model2)
 summary(ecm(DriversKilled ~ drivers + asym(PetrolPrice) + trend, Seatbelts))
 #> 
 #> Call:
-#> lm(formula = shortrun_eq, data = ecm_data)
+#> ecm(formula = DriversKilled ~ drivers + asym(PetrolPrice) + trend, 
+#>     data = Seatbelts)
 #> 
 #> Residuals:
 #>     Min      1Q  Median      3Q     Max 
@@ -601,7 +648,7 @@ ecm(mode = "grid_custom")
 #> 
 #> 
 #> Call:
-#> lm(formula = shortrun_eq, data = ecm_data)
+#> ecm(mode = "grid_custom")
 #> 
 #> Coefficients:
 #>          (Intercept)                EcmRes    L1.d.DriversKilled  
@@ -613,7 +660,7 @@ ecm(mode = "grid_custom")
 #> 
 #> 
 #> Notes:
-#>    • The coefficient of the error correction term (EcmRes) is less than -1. This may suggest over-adjustment or instability in the long-run relationship. 
+#>    • The error-correction coefficient (EcmRes) is -1.053; it is negative and its magnitude exceeds 1. This indicates overshooting in the error-correction component. Assess dynamic stability using the full lag structure. 
 #> 
 #> 
 
@@ -625,7 +672,7 @@ ecm(maxlag = 2, mode = "grid_custom")
 #> 
 #> 
 #> Call:
-#> lm(formula = shortrun_eq, data = ecm_data)
+#> ecm(maxlag = 2, mode = "grid_custom")
 #> 
 #> Coefficients:
 #>          (Intercept)                EcmRes    L1.d.DriversKilled  
@@ -637,7 +684,7 @@ ecm(maxlag = 2, mode = "grid_custom")
 #> 
 #> 
 #> Notes:
-#>    • The coefficient of the error correction term (EcmRes) is less than -1. This may suggest over-adjustment or instability in the long-run relationship. 
+#>    • The error-correction coefficient (EcmRes) is -1.053; it is negative and its magnitude exceeds 1. This indicates overshooting in the error-correction component. Assess dynamic stability using the full lag structure. 
 #> 
 #> 
 
@@ -649,7 +696,7 @@ ecm(criterion = "HQ", mode = "grid_custom")
 #> 
 #> 
 #> Call:
-#> lm(formula = shortrun_eq, data = ecm_data)
+#> ecm(mode = "grid_custom", criterion = "HQ")
 #> 
 #> Coefficients:
 #>          (Intercept)                EcmRes    L1.d.DriversKilled  
@@ -661,7 +708,7 @@ ecm(criterion = "HQ", mode = "grid_custom")
 #> 
 #> 
 #> Notes:
-#>    • The coefficient of the error correction term (EcmRes) is less than -1. This may suggest over-adjustment or instability in the long-run relationship. 
+#>    • The error-correction coefficient (EcmRes) is -1.122; it is negative and its magnitude exceeds 1. This indicates overshooting in the error-correction component. Assess dynamic stability using the full lag structure. 
 #> 
 #> 
 
@@ -695,7 +742,8 @@ customizedNames
 #> 
 #> 
 #> Call:
-#> lm(formula = shortrun_eq, data = ecm_data)
+#> ecm(formula = DriversKilled ~ PetrolPrice + drivers + asym(PetrolPrice), 
+#>     data = Seatbelts)
 #> 
 #> Coefficients:
 #>              (Intercept)                    EcmRes        L1.d.DriversKilled  
@@ -707,7 +755,7 @@ customizedNames
 #> 
 #> 
 #> Notes:
-#>    • The coefficient of the error correction term (EcmRes) is less than -1. This may suggest over-adjustment or instability in the long-run relationship. 
+#>    • The error-correction coefficient (EcmRes) is -1.039; it is negative and its magnitude exceeds 1. This indicates overshooting in the error-correction component. Assess dynamic stability using the full lag structure. 
 #> 
 #> 
 ```

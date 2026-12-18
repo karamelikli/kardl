@@ -17,8 +17,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Make Symmetric and Asymmetric ARDL Estimations">
-<meta name="description" content="Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and t bounds tests, and narayan test. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) &lt;doi:10.1016/S0304-4076(01)00049-5&gt; and Shin, Yu, and Greenwood-Nimmo (2014, ISBN:9780123855079).">
-<meta property="og:description" content="Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and t bounds tests, and narayan test. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) &lt;doi:10.1016/S0304-4076(01)00049-5&gt; and Shin, Yu, and Greenwood-Nimmo (2014, ISBN:9780123855079).">
+<meta name="description" content="Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and auxiliary t bounds statistics, with Narayan finite-sample F critical values. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) &lt;doi:10.1002/jae.616&gt; and Shin, Yu, and Greenwood-Nimmo (2014) &lt;doi:10.1007/978-1-4899-8008-3_9&gt;.">
+<meta property="og:description" content="Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and auxiliary t bounds statistics, with Narayan finite-sample F critical values. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) &lt;doi:10.1002/jae.616&gt; and Shin, Yu, and Greenwood-Nimmo (2014) &lt;doi:10.1007/978-1-4899-8008-3_9&gt;.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">kardl</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,156 +59,418 @@
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="kardl-">KARDL <img src="reference/figures/KARDL.png" align="right"><a class="anchor" aria-label="anchor" href="#kardl-"></a>
+<div class="page-header"><h1 id="kardl-">KARDL <img src="reference/figures/KARDL.png" alt="kardl package logo" align="right"><a class="anchor" aria-label="anchor" href="#kardl-"></a>
 </h1></div>
 <p><a href="https://github.com/karamelikli/kardl/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/karamelikli/kardl/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://github.com/karamelikli/kardl/releases" class="external-link"><img src="https://img.shields.io/github/v/release/karamelikli/kardl" alt="GitHub version"></a> <a href="https://opensource.org/licenses/GPL-3.0" class="external-link"><img src="https://img.shields.io/badge/license-GPL--3-blue.svg" alt="License: GPL-3"></a> <a href="https://cran.r-project.org/package=kardl" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/kardl" alt="CRAN downloads"></a> <a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a></p>
 <div class="section level2">
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>The <code>kardl</code> package is an R tool for estimating symmetric and asymmetric Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, designed for econometricians and researchers analyzing cointegration and dynamic relationships in time series data. It offers flexible model specifications, allowing users to include deterministic variables, asymmetric effects for short- and long-run dynamics, and trend components. The package supports customizable lag structures, model selection criteria (AIC, BIC, AICc, HQ), and parallel processing for computational efficiency. Key features include:</p>
-<ul>
-<li>
-<strong>Flexible Formula Specification</strong>: Use <code>Asymmetric()</code>, <code>Lasymmetric()</code>, and <code>Sasymmetric()</code> to model asymmetric effects in short- and long-run dynamics, and <code>deterministic()</code> for dummy variables.</li>
-<li>
-<strong>Lag Optimization</strong>: Choose between automatic lag selection (<code>"quick"</code>, <code>"grid"</code>, <code>"grid_custom"</code>) or user-defined lags.</li>
-<li>
-<strong>Dynamic Analysis</strong>: Compute long-run coefficients, perform cointegration tests (PSS F, PSS t, Narayan), and ECM estimation.</li>
-</ul>
-<p>This vignette demonstrates how to use the <code><a href="reference/kardl.html">kardl()</a></code> function to estimate an asymmetric ARDL model, perform diagnostic tests, and visualize results, using economic data from Turkey.</p>
+<p>For executed output and figures, see the <a href="https://karamelikli.github.io/kardl/articles/intro.html">introduction vignette</a>.</p>
+<p><code>kardl</code> implements established single-equation ARDL/NARDL methods in R, combining formula-based mixed asymmetry, lag selection, and structured post-estimation results. The workflow below starts with a linear model, introduces asymmetry, checks diagnostics and bounds restrictions, assesses symmetry, and then interprets long-run and dynamic responses.</p>
+<p>The illustration uses the built-in <code>Seatbelts</code> data for Great Britain. The casualty measures overlap, so this is a software example rather than a causal policy analysis. The package does not supply structural shock identification or heteroskedasticity-robust bootstrap cointegration testing.</p>
+</div>
+<div class="section level2">
+<h2 id="key-functions-and-arguments">Key functions and arguments<a class="anchor" aria-label="anchor" href="#key-functions-and-arguments"></a>
+</h2>
+<p><code>kardl(formula = NULL, data = NULL, maxlag = NULL, mode = NULL, criterion = NULL, different_asym_lag = NULL, batch = NULL, ...)</code> uses formula-first syntax. An omitted or explicitly NULL argument inherits its current <code><a href="reference/kardl_set.html">kardl_set()</a></code> value; an explicit non-NULL argument overrides it. Formula and data have no factory values and must be supplied directly or stored first. Use <code><a href="reference/kardl_get.html">kardl_get()</a></code> to inspect settings and <code><a href="reference/kardl_reset.html">kardl_reset()</a></code> to restore factory values. The main examples supply their modeling choices explicitly and retain the monthly <code>ts</code> time index.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>Argument</th>
+<th>Factory setting</th>
+<th>Role</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>formula</code></td>
+<td>NULL</td>
+<td>Response, dynamic regressors, asymmetry, and deterministic controls.</td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>NULL</td>
+<td>Time-ordered observations containing the formula variables.</td>
+</tr>
+<tr>
+<td><code>maxlag</code></td>
+<td><code>4L</code></td>
+<td>Search bound; a supplied numeric lag mode determines its own lag sizes.</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>"quick"</code></td>
+<td>Quick search, exhaustive <code>"grid"</code> / <code>"grid_custom"</code> search, or a numeric lag vector.</td>
+</tr>
+<tr>
+<td><code>criterion</code></td>
+<td><code>"AIC"</code></td>
+<td>Built-in AIC, BIC, AICc, HQ, AdjR2, or a function of the fitted model.</td>
+</tr>
+<tr>
+<td><code>different_asym_lag</code></td>
+<td>TRUE</td>
+<td>Allow positive and negative components to receive separately selected lags.</td>
+</tr>
+<tr>
+<td><code>batch</code></td>
+<td><code>"1/1"</code></td>
+<td>For grid_custom, select a search partition <code>"m/n"</code>; this does not launch workers or combine their results automatically.</td>
+</tr>
+<tr>
+<td><code>...</code></td>
+<td>—</td>
+<td>Further arguments passed to the underlying estimation routine.</td>
+</tr>
+</tbody>
+</table>
+<p>Both grid modes require <code>maxlag &gt;= 2</code>: the current search ranges are 1 through <code>maxlag - 1</code> for lagged dependent differences and 0 through <code>maxlag - 1</code> for regressor differences. These are conditional-ECM difference lags, not levels-ARDL orders. Use a numeric mode vector for explicit lag choices. Function-valued criteria use <code>quick</code> or <code>grid_custom</code>; the tabulated <code>grid</code> mode supports built-in criteria only.</p>
+<p>Formula roles are specified with <code>asymmetric(x)</code> (both runs), <code>lasymmetric(x)</code> (long run only), <code>sasymmetric(x)</code> (short run only), and <code>deterministic(control)</code>. A bare <code>trend</code> generates the observation index; it errors on a conflicting data column. Use <code>deterministic(trend)</code> alone for a supplied fixed control, or rename a supplied variable for dynamic use or use alongside a generated trend. Dot notation excludes the reserved name <code>trend</code>. A supplied fixed control does not activate the generated-trend flag for automatic bounds-case selection.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Workflow</th>
+<th>Functions and interpretation</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Estimate</td>
+<td>
+<code>kardl(formula, data, ...)</code> returns classes <code>kardl_lm</code> and <code>lm</code>; inspect resolved choices through <code><a href="reference/kardl_extract.html">kardl_extract()</a></code>.</td>
+</tr>
+<tr>
+<td>Diagnose and assess levels</td>
+<td>
+<code><a href="https://rdrr.io/pkg/lmtest/man/bgtest.html" class="external-link">lmtest::bgtest()</a></code>, <code><a href="reference/pssf.html">pssf()</a></code>, auxiliary <code><a href="reference/psst.html">psst()</a></code>, and the <code><a href="reference/narayan.html">narayan()</a></code> F wrapper; restrictions and reference values depend on the specification.</td>
+</tr>
+<tr>
+<td>Assess symmetry</td>
+<td>
+<code><a href="reference/symmetrytest.html">symmetrytest()</a></code> evaluates the documented short- and long-run restrictions.</td>
+</tr>
+<tr>
+<td>Interpret</td>
+<td>
+<code><a href="reference/kardl_longrun.html">kardl_longrun()</a></code> and <code><a href="reference/mplier.html">mplier()</a></code> describe long-run and dynamic responses, subject to the fitted model and stability.</td>
+</tr>
+<tr>
+<td>Quantify dynamic asymmetry</td>
+<td>
+<code><a href="reference/bootstrap.html">kardl::bootstrap()</a></code> computes conditional pointwise percentile intervals for the signed multiplier contrast.</td>
+</tr>
+<tr>
+<td>Separate estimator</td>
+<td>
+<code>kardl::ecm(formula, data, ...)</code> fits a two-stage ECM; the implemented PSS reference values and bootstrap intervals do not apply to its generated residual.</td>
+</tr>
+</tbody>
+</table>
+<p>Outputs are structured objects with class-specific methods and documented accessors, rather than the legacy flat component names. The complete component reference is <code><a href="reference/kardl_extract.html">help("kardl_extract", package = "kardl")</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <p><code>kardl</code> in R can easily be installed from its CRAN repository:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"kardl"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"kardl"</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://karamelikli.github.io/kardl/">kardl</a></span><span class="op">)</span></span></code></pre></div>
 <p>Alternatively, you can use the <code>devtools</code> package to load directly from GitHub:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="co"># Install required packages</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stats"</span>, <span class="st">"msm"</span>, <span class="st">"lmtest"</span>, <span class="st">"nlWaldTest"</span>, <span class="st">"car"</span>, <span class="st">"strucchange"</span>, <span class="st">"utils"</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Install required packages</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"stats"</span>, <span class="st">"msm"</span>, <span class="st">"lmtest"</span>, <span class="st">"nlWaldTest"</span>, <span class="st">"car"</span>, <span class="st">"strucchange"</span>,</span>
+<span>  <span class="st">"utils"</span>, <span class="st">"ggplot2"</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># Install kardl from GitHub</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"devtools"</span><span class="op">)</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install-deprecated.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"karamelikli/kardl"</span><span class="op">)</span></span></code></pre></div>
-<p>Load the package:</p>
+<p>Load the package and reset inherited settings before this standalone example:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://karamelikli.github.io/kardl/">kardl</a></span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://karamelikli.github.io/kardl/">kardl</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/kardl_reset.html">kardl_reset</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="unique-features-and-methodological-contributions">Unique Features and Methodological Contributions<a class="anchor" aria-label="anchor" href="#unique-features-and-methodological-contributions"></a>
+<h2 id="modeling-features">Modeling features<a class="anchor" aria-label="anchor" href="#modeling-features"></a>
 </h2>
-<p>The <code>kardl</code> package implements several methodological extensions and improvements for ARDL/NARDL modelling that go beyond standard implementations available in R and other software:</p>
-<ul>
-<li>
-<strong>different_asym_lag</strong> option: Enables different lag orders for the positive and negative partial sum decompositions in NARDL models. This provides greater flexibility than the common symmetric lag restriction used in most existing packages.</li>
-<li>
-<strong>Narayan cointegration test</strong> (<code><a href="reference/narayan.html">narayan()</a></code>): A dedicated small-sample bounds test (Narayan, 2005) with automatic handling of critical values for cases II–V. While the test exists in the literature, its seamless integration into a full ARDL/NARDL workflow is unique in R.</li>
-<li>
-<strong>Symmetry tests</strong> (<code><a href="reference/symmetrytest.html">symmetrytest()</a></code>): Comprehensive Wald tests for both short-run and long-run symmetry in NARDL models.</li>
-<li>
-<strong>Bootstrap confidence intervals for dynamic multipliers</strong>: Robust uncertainty quantification around short-run, long-run, and impact multipliers through resampling methods, fully integrated with asymmetric multiplier estimation.</li>
-<li>Additional advanced capabilities include highly flexible formula parsing for mixed symmetric/asymmetric regressors, multiple model selection criteria (AIC, BIC, AICc, HQ), parallel processing support, and extensive post-estimation tools tailored for asymmetric analysis.</li>
-</ul>
-<p>These features make <code>kardl</code> particularly suitable for researchers needing fine-grained control over asymmetric dynamics and small-sample inference.</p>
+<p>Use mixed symmetric/asymmetric regressors, partial asymmetry, and separately selected positive/negative lag orders where requested. The shared F-bounds workflow offers PSS/Narayan critical-value selection with reported coverage and fallback; other software, including <code>dynamac</code>, also supplies finite-sample critical values. Dynamic-asymmetry intervals are conditional and pointwise. These are software features, without a claim to a new estimator or general superiority over other implementations. Search partitioning requires external orchestration to run concurrently.</p>
 </div>
 <div class="section level2">
-<h2 id="estimating-an-asymmetric-ardl-model">Estimating an asymmetric ARDL Model<a class="anchor" aria-label="anchor" href="#estimating-an-asymmetric-ardl-model"></a>
+<h2 id="worked-example">Worked example<a class="anchor" aria-label="anchor" href="#worked-example"></a>
 </h2>
-<p>This example estimates an asymmetric ARDL model to analyze the impact of petrol prices and driving patterns on road fatalities in the UK, using the built-in <code>Seatbelts</code> dataset with variables for DriversKilled, PetrolPrice, drivers, kms, and a seatbelt law dummy variable.</p>
 <div class="section level3">
-<h3 id="step-1-data-preparation">Step 1: Data Preparation<a class="anchor" aria-label="anchor" href="#step-1-data-preparation"></a>
+<h3 id="step-1-data-and-variable-roles">Step 1: Data and variable roles<a class="anchor" aria-label="anchor" href="#step-1-data-and-variable-roles"></a>
 </h3>
-<p>The <code>Seatbelts</code> dataset contains monthly data on road casualties in Great Britain from 1969 to 1984. It is a built-in R time series dataset that can be used directly.</p>
-<p>Note: The <code>Seatbelts</code> dataset is a built-in R dataset included in the <code>datasets</code> package. The data can be accessed directly without any conversion.</p>
-</div>
-<div class="section level3">
-<h3 id="step-2-define-the-model-formula">Step 2: Define the Model Formula<a class="anchor" aria-label="anchor" href="#step-2-define-the-model-formula"></a>
-</h3>
-<p>We define the model formula using R’s formula syntax, incorporating asymmetric effects and deterministic variables. We use <code>asymmetric()</code> for variables with both short- and long-run asymmetry, <code>lasymmetric()</code> for long-run asymmetry, <code>sasymmetric()</code> for short-run asymmetry, and <code>deterministic()</code> for fixed dummy variables. The <code>trend</code> term includes a linear time trend in the model.</p>
+<p><code>Seatbelts</code> contains monthly observations from January 1969 to December 1984. <code>DriversKilled</code> counts car drivers killed; <code>drivers</code> counts drivers killed or seriously injured and overlaps with the response. <code>PetrolPrice</code> is used in the dataset’s native units. <code>law</code> indicates the seat-belt law period. The generated trend is a separate deterministic term. We keep the original <code>ts</code> object; the example does not convert it to a data frame.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Define the model formula</span></span>
-<span><span class="va">my_formula</span> <span class="op">&lt;-</span> <span class="va">DriversKilled</span> <span class="op">~</span> <span class="va">PetrolPrice</span> <span class="op">+</span> <span class="va">drivers</span> <span class="op">+</span> <span class="fu">asymmetric</span><span class="op">(</span><span class="va">PetrolPrice</span> <span class="op">+</span> <span class="va">drivers</span><span class="op">)</span> <span class="op">+</span> <span class="fu">deterministic</span><span class="op">(</span><span class="va">law</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="va">trend</span></span></code></pre></div>
-<p>Indeed, the formula syntax is flexible, allowing for various combinations of asymmetric and deterministic variables. The following variations of the formula are equivalent and will yield the same model specification:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">same_formula</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="fu">asymmetric</span><span class="op">(</span><span class="va">x1</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">sasymmetric</span><span class="op">(</span><span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">lasymmetric</span><span class="op">(</span><span class="va">x4</span> <span class="op">+</span> <span class="va">x5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">deterministic</span><span class="op">(</span><span class="va">dummy1</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span></span>
-<span><span class="va">same_formula</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="fu">asymmetric</span><span class="op">(</span><span class="va">x1</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">sasymmetric</span><span class="op">(</span><span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">lasymmetric</span><span class="op">(</span><span class="va">x4</span> <span class="op">+</span> <span class="va">x5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">deterministic</span><span class="op">(</span><span class="va">dummy1</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span></span>
-<span><span class="va">same_formula</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="fu">asym</span><span class="op">(</span><span class="va">x1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">sasym</span><span class="op">(</span><span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span><span class="op">)</span> <span class="op">+</span> <span class="fu">lasym</span><span class="op">(</span><span class="va">x4</span> <span class="op">+</span> <span class="va">x5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/det.html" class="external-link">det</a></span><span class="op">(</span><span class="va">dummy1</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span></span>
-<span><span class="va">same_formula</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="fu">a</span><span class="op">(</span><span class="va">x1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">s</span><span class="op">(</span><span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span><span class="op">)</span> <span class="op">+</span> <span class="fu">l</span><span class="op">(</span><span class="va">x4</span> <span class="op">+</span> <span class="va">x5</span><span class="op">)</span> <span class="op">+</span> <span class="fu">d</span><span class="op">(</span><span class="va">dummy1</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"Seatbelts"</span>, package <span class="op">=</span> <span class="st">"datasets"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>start_year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">start</a></span><span class="op">(</span><span class="va">Seatbelts</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, end_year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">end</a></span><span class="op">(</span><span class="va">Seatbelts</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
+<span>  frequency <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/time.html" class="external-link">frequency</a></span><span class="op">(</span><span class="va">Seatbelts</span><span class="op">)</span>, observations <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">Seatbelts</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="step-3-model-estimation">Step 3: Model Estimation<a class="anchor" aria-label="anchor" href="#step-3-model-estimation"></a>
+<h3 id="step-2-linear-ardl-before-asymmetry">Step 2: Linear ARDL before asymmetry<a class="anchor" aria-label="anchor" href="#step-2-linear-ardl-before-asymmetry"></a>
 </h3>
-<p>We estimate the ARDL model using different <code>mode</code> settings to demonstrate flexibility in lag selection. The <code><a href="reference/kardl.html">kardl()</a></code> function supports various modes: <code>"grid"</code>, <code>"grid_custom"</code>, <code>"quick"</code>, or a user-defined lag vector.</p>
-<div class="section level4">
-<h4 id="using-mode--grid">Using <code>mode = "grid"</code>
-<a class="anchor" aria-label="anchor" href="#using-mode--grid"></a>
-</h4>
-<p>The <code>"grid"</code> mode evaluates all lag combinations up to <code>maxlag</code> and provides console feedback.</p>
+<p>First fit a linear specification with a supplied lag vector. The entries refer to lagged differences under the package’s convention; the conditional ECM retains the lagged levels. This introduces the basic interface before decomposing regressors into positive and negative components.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">linear_formula</span> <span class="op">&lt;-</span> <span class="va">DriversKilled</span> <span class="op">~</span> <span class="va">PetrolPrice</span> <span class="op">+</span> <span class="va">drivers</span> <span class="op">+</span> <span class="fu">deterministic</span><span class="op">(</span><span class="va">law</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span></span>
+<span><span class="va">linear_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">linear_formula</span>, <span class="va">Seatbelts</span>, mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  criterion <span class="op">=</span> <span class="st">"AIC"</span>, different_asym_lag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">linear_model</span>, <span class="st">"opt_lag"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="step-3-specify-and-estimate-the-asymmetric-model">Step 3: Specify and estimate the asymmetric model<a class="anchor" aria-label="anchor" href="#step-3-specify-and-estimate-the-asymmetric-model"></a>
+</h3>
+<p><code>asymmetric(PetrolPrice + drivers)</code> requests both short- and long-run asymmetry for these regressors. The law indicator and trend stay deterministic. The main fitted model uses the paper’s formula, AIC, and grid_custom search; subsequent diagnostics, restrictions, and interpretations use this same fit. Alternative lag modes and symbolic aliases appear after the main workflow.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Set model options</span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>criterion <span class="op">=</span> <span class="st">"BIC"</span>, different_asym_lag <span class="op">=</span> <span class="cn">TRUE</span>, data <span class="op">=</span> <span class="va">Seatbelts</span><span class="op">)</span></span>
-<span><span class="co"># Estimate model with grid mode</span></span>
-<span><span class="va">kardl_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span></span>
-<span>  data <span class="op">=</span> <span class="va">Seatbelts</span>, formula <span class="op">=</span> <span class="va">my_formula</span>,</span>
-<span>  maxlag <span class="op">=</span> <span class="fl">4</span>, mode <span class="op">=</span> <span class="st">"grid"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co"># View results</span></span>
-<span><span class="va">kardl_model</span></span></code></pre></div>
-<p>Summary of the model provides detailed information about the estimated coefficients, standard errors, t-values, and significance levels.</p>
+<code class="sourceCode R"><span><span class="va">my_formula</span> <span class="op">&lt;-</span> <span class="va">DriversKilled</span> <span class="op">~</span> <span class="fu">asymmetric</span><span class="op">(</span><span class="va">PetrolPrice</span> <span class="op">+</span> <span class="va">drivers</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">deterministic</span><span class="op">(</span><span class="va">law</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span></span></code></pre></div>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">kardl_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">my_formula</span>, <span class="va">Seatbelts</span>, maxlag <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>  mode <span class="op">=</span> <span class="st">"grid_custom"</span>, criterion <span class="op">=</span> <span class="st">"AIC"</span>, different_asym_lag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">kardl_model</span></span></code></pre></div>
+<p>The summary gives coefficient estimates and their conventional regression standard errors, while dedicated accessors expose the fitted specification.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Display model summary</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">kardl_model</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level4">
-<h4 id="using-user-defined-lags">Using User-Defined Lags<a class="anchor" aria-label="anchor" href="#using-user-defined-lags"></a>
-</h4>
-<p>Specify custom lags to bypass automatic lag selection:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">kardl_model2</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span></span>
-<span>  data <span class="op">=</span> <span class="va">Seatbelts</span>, <span class="va">my_formula</span>,</span>
-<span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">0</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co"># View results</span></span>
-<span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">kardl_model2</span>,<span class="st">"opt_lag"</span><span class="op">)</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="step-4-diagnostics-and-bounds-assessment">Step 4: Diagnostics and bounds assessment<a class="anchor" aria-label="anchor" href="#step-4-diagnostics-and-bounds-assessment"></a>
+</h3>
+<p>The monthly diagnostic checks residual serial correlation through lag 12. A non-rejection is not proof that all assumptions hold. Bounds rejection is conditional on deterministic-case, integration-order, and conditioning assumptions; exclude I(2) variables and consider possible degenerate cases. The generated trend leads the automatic selection to case V. The current effective sample exceeds 80, so the Narayan entry reports an asymptotic fallback; it is the same F-statistic rather than independent evidence.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">serial_diagnostic</span> <span class="op">&lt;-</span> <span class="fu">lmtest</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lmtest/man/bgtest.html" class="external-link">bgtest</a></span><span class="op">(</span><span class="va">kardl_model</span>, order <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span>
+<span><span class="va">serial_diagnostic</span></span></code></pre></div>
+<p>Use the joint F-bounds statistic with <code><a href="reference/pssf.html">pssf()</a></code>, then the auxiliary signed t statistic with <code><a href="reference/psst.html">psst()</a></code> as part of the testing sequence. <code><a href="reference/narayan.html">narayan()</a></code> is a compatibility entry point for the same F-statistic with finite-sample critical values when covered; it is not a third independent test.</p>
+<p>All bounds routes require a full-rank fitted design without aliased coefficients and positive residual degrees of freedom. One-sided partial sums or duplicate controls can prevent separate coefficient estimation; refit a justified specification. The package does not drop columns or lower <code>k</code> automatically. Sparse but full-rank designs still need substantive support and calibration checks; passing this preflight does not validate bounds inference.</p>
+<div class="section level4">
+<h4 id="pss-f-bound-test">PSS F Bound Test<a class="anchor" aria-label="anchor" href="#pss-f-bound-test"></a>
+</h4>
+<p>The <code><a href="reference/pssf.html">pssf()</a></code> function computes the joint-level F-statistic. Set <code>critical_values = "auto"</code> (default), <code>"pss"</code>, or <code>"narayan"</code>. Automatic selection uses the fitted observation count and the implemented table coverage; the result reports the chosen source. Rejection is not an unconditional assertion of cointegration.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">test_result</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/pssf.html">pssf</a></span><span class="op">(</span>case <span class="op">=</span> <span class="st">"auto"</span>, signif_level <span class="op">=</span> <span class="st">"0.05"</span><span class="op">)</span></span>
+<span><span class="va">test_result</span></span></code></pre></div>
+<p>Summary of the PSS F Bound test provides detailed information about the test statistic, critical values, hypotheses, and decision regarding cointegration.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">test_result</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level4">
+<h4 id="deterministic-cases-and-explicit-choices">Deterministic cases and explicit choices<a class="anchor" aria-label="anchor" href="#deterministic-cases-and-explicit-choices"></a>
+</h4>
+<p>Choose the deterministic hypothesis before interpreting bounds evidence. Compatible explicit choices are retained; an incompatible case raises an error rather than changing the tested null.</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr>
+<th>Case</th>
+<th>Required fitted terms</th>
+<th>Joint F null</th>
+<th>PSS t bounds here</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>I</td>
+<td>No intercept or generated trend</td>
+<td>Lagged levels</td>
+<td>Supported</td>
+</tr>
+<tr>
+<td>II</td>
+<td>Intercept, no generated trend</td>
+<td>Lagged levels and intercept</td>
+<td>Not implemented</td>
+</tr>
+<tr>
+<td>III</td>
+<td>Intercept, no generated trend</td>
+<td>Lagged levels</td>
+<td>Supported</td>
+</tr>
+<tr>
+<td>IV</td>
+<td>Intercept and linear trend</td>
+<td>Lagged levels and trend</td>
+<td>Not implemented</td>
+</tr>
+<tr>
+<td>V</td>
+<td>Intercept and linear trend</td>
+<td>Lagged levels</td>
+<td>Supported</td>
+</tr>
+</tbody>
+</table>
+<p><code>case = "auto"</code> uses the conventional I/III/V mapping from fitted intercept and generated-trend terms. It does not select restricted hypotheses or establish their economic suitability. The paper’s model includes both intercept and generated trend, so its automatic case remains V.</p>
+<p>A supplied <code>deterministic(trend)</code> requires an explicit case: the name could refer to an arbitrary fixed control. To use case IV/V, its fitted coefficient must be named <code>trend</code>, and you must ensure the column is a linear time trend. A generated trend without an intercept is outside the implemented PSS cases. Explicit t-case II/IV requests are rejected rather than mapped to III/V; do not silently combine F and t results for different cases.</p>
+</div>
+<div class="section level4">
+<h4 id="pss-t-bound-test">PSS t Bound Test<a class="anchor" aria-label="anchor" href="#pss-t-bound-test"></a>
+</h4>
+<p>The <code><a href="reference/psst.html">psst()</a></code> function reports the nonstandard signed t statistic on the lagged dependent level; it is not an ordinary t significance test.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">test_result</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/psst.html">psst</a></span><span class="op">(</span>case <span class="op">=</span> <span class="st">"auto"</span>, signif_level <span class="op">=</span> <span class="st">"0.05"</span><span class="op">)</span></span>
+<span><span class="va">test_result</span></span></code></pre></div>
+<p>The t summary reports the signed negative-tail statistic and coefficient restriction. It is auxiliary to the F-bounds sequence and cannot independently establish cointegration.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">test_result</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level4">
+<h4 id="narayan-finite-sample-critical-values">Narayan finite-sample critical values<a class="anchor" aria-label="anchor" href="#narayan-finite-sample-critical-values"></a>
+</h4>
+<p>The <code><a href="reference/narayan.html">narayan()</a></code> function uses the same joint-level F-statistic as <code><a href="reference/pssf.html">pssf()</a></code>. It requests Narayan (2005) finite-sample critical values and reports a fallback to PSS asymptotic values if the effective sample or regressor count is outside the implemented table. This table lookup does not guarantee exact finite-sample calibration for every fitted lag specification.</p>
+<p>For partial-sum fits, bounds output now states that table <code>k</code> counts included regressor-level columns: a long-run positive/negative pair contributes two; short-run-only asymmetry retains one level. This is a package lookup convention, not a proof of nominal NARDL test size. Related partial-sum increments and their opposing drifts make the deterministic specification relevant. The joint test does not establish separate componentwise cointegrating relationships, and multiplier bootstrap intervals do not calibrate it. A limited null simulation in the revision materials finds specification-dependent rejection rates; no universally valid k adjustment or automatic recalibration is claimed.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">test_result</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/narayan.html">narayan</a></span><span class="op">(</span>case <span class="op">=</span> <span class="st">"auto"</span>, signif_level <span class="op">=</span> <span class="st">"0.05"</span><span class="op">)</span></span>
+<span><span class="va">test_result</span></span></code></pre></div>
+<p>The summary reports the effective sample, selected critical-value source, tabulated sample size when applicable, tested coefficient restrictions, and conditional decision.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">test_result</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level4">
+<h4 id="degenerate-level-relationships-interpret-the-sequence">Degenerate level relationships: interpret the sequence<a class="anchor" aria-label="anchor" href="#degenerate-level-relationships-interpret-the-sequence"></a>
+</h4>
+<p>In an ECM with level terms <code>pi_y * y[t-1] + pi_x' * x[t-1]</code>, the joint F restriction sets both parts to zero (and includes any restricted deterministic term). Rejecting it does not show which part accounts for the rejection.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Population configuration or observed warning pattern</th>
+<th>Interpretation and next step</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>
+<code>pi_y = 0</code>; or joint F rejects while the dependent-level t result is non-rejecting/inconclusive</td>
+<td>Long-run normalization is undefined at zero adjustment. Do not infer an adjusting equilibrium from the F result alone; sampling uncertainty prevents diagnosing an exact zero from non-rejection.</td>
+</tr>
+<tr>
+<td>All <code>pi_x = 0</code> but <code>pi_y &lt; 0</code>
+</td>
+<td>A stationary dependent variable can drive both F and t rejections. This does not give a nontrivial regressor-level relation. Assess the dependent variable’s integration behavior and whether regressor levels contribute.</td>
+</tr>
+<tr>
+<td>Both tests reject under supported cases</td>
+<td>Continue checking assumptions and degeneracy; this pattern alone does not rule out the preceding configuration.</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://doi.org/10.1080/00036846.2017.1366643" class="external-link">McNown, Sam, and Goh (2018)</a> discuss both configurations and an extra regressor-level test in a bootstrap ARDL framework. That additional statistic has its own null and calibration: do not give it the joint PSS/Narayan critical values or treat ordinary OLS partial-F p-values as a validated replacement. <code>kardl</code> does not implement that calibrated test or classify degeneracy automatically. Its <code><a href="reference/bootstrap.html">bootstrap()</a></code> intervals concern multiplier contrasts, not cointegration-test statistics. The mixed-I(0)/I(1) regressor setting is not permission to ignore the dependent variable’s integration behavior. See the advanced counterexample below.</p>
+</div>
+</div>
+<div class="section level3">
+<h3 id="step-5-assess-symmetry-before-interpreting-paths">Step 5: Assess symmetry before interpreting paths<a class="anchor" aria-label="anchor" href="#step-5-assess-symmetry-before-interpreting-paths"></a>
+</h3>
+<p>The <code><a href="reference/symmetrytest.html">symmetrytest()</a></code> function assesses short- and long-run symmetry restrictions on the fitted asymmetric model. Failure to reject symmetry does not establish equal responses or justify interpreting a visual difference as significant.</p>
+<p>The long-run symmetry test uses the difference between the normalized positive and negative slopes. When the adjustment coefficient is nonzero, its null is algebraically equivalent to equality of the corresponding level coefficients, but the nonlinear Wald statistic can differ in finite samples. A near-zero adjustment coefficient makes the normalization unreliable. The short-run test compares cumulative coefficients; the positive and negative branches may include different lag orders when <code>different_asym_lag = TRUE</code>. It does not test equality at every lag, and the reported reference probabilities do not account for lag selection on the same sample. See <code><a href="reference/symmetrytest.html">help("symmetrytest", package = "kardl")</a></code> for the restrictions.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ast</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/symmetrytest.html">symmetrytest</a></span><span class="op">(</span><span class="va">kardl_model</span><span class="op">)</span></span>
+<span><span class="va">ast</span></span></code></pre></div>
+<p>Summary of the symmetry test provides detailed results for both long-run and short-run asymmetry tests, including F-values, p-values, hypotheses, and test decisions.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Summary of symmetry test</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">ast</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="step-6-interpret-long-run-multipliers">Step 6: Interpret long-run multipliers<a class="anchor" aria-label="anchor" href="#step-6-interpret-long-run-multipliers"></a>
+</h3>
+<p>For this unrestricted fit, <code><a href="reference/kardl_longrun.html">kardl_longrun()</a></code> normalizes the regressor level coefficients by the negative dependent-level coefficient. Interpret the ratios subject to the bounds/diagnostic assessment and stability, not as structurally identified effects. Variables remain in levels, so the estimates are changes in counts per native regressor unit rather than elasticities.</p>
+<p><code><a href="reference/kardl_longrun.html">kardl_longrun()</a></code> warns that residuals of its constructed long-run representation are not centered and are unsuitable for residual diagnostics. This warning is shown below. Keep those diagnostics on the original <code>kardl_model</code>, as in Step 4; the warning does not describe the original conditional ECM’s regression residuals.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Long-run coefficients</span></span>
+<span><span class="va">my_long</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl_longrun.html">kardl_longrun</a></span><span class="op">(</span><span class="va">kardl_model</span><span class="op">)</span></span>
+<span><span class="va">my_long</span></span></code></pre></div>
+<p>The <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> function provides detailed information about the long-run coefficients, including standard errors, t-values, and significance levels.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Summary of long-run coefficients</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">my_long</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="step-7-dynamic-multipliers">Step 7: Dynamic Multipliers<a class="anchor" aria-label="anchor" href="#step-7-dynamic-multipliers"></a>
+</h3>
+<p>The <code><a href="reference/mplier.html">mplier()</a></code> function calculates dynamic multipliers for the model, showing how changes in independent variables affect the dependent variable over time.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">multipliers</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/mplier.html">mplier</a></span><span class="op">(</span>horizon <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span>
+<span><span class="co"># View multipliers of the model</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">multipliers</span>, <span class="st">"multipliers"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># Inspect dependent persistence coefficients</span></span>
+<span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">multipliers</span>, <span class="st">"omega"</span><span class="op">)</span></span>
+<span><span class="co"># Inspect distributed-lag polynomial coefficients</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">multipliers</span>, <span class="st">"lambda"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>The <code>horizon</code> is the last response period: <code>horizon = 12</code> returns periods 0 through 12, a first-year window for these monthly data. The default of 80 observation periods is retained for compatibility and does not guarantee convergence. Persistent dynamics can require longer windows even with a single autoregressive lag. Choose a horizon for the frequency and question; when studying convergence, extend it and compare paths with their long-run limits. A longer window does not make unstable dynamics converge.</p>
+<p>Use one variable per <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> call: the method displays only the first selected variable. Separate calls below show both regressors’ response paths.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">multipliers</span>, variables <span class="op">=</span> <span class="st">"PetrolPrice"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">multipliers</span>, variables <span class="op">=</span> <span class="st">"drivers"</span><span class="op">)</span></span></code></pre></div>
+<p>For additional regressors, make a separate call for each desired variable. Passing several names or <code>variables = "all"</code> does not display all plots with the current method.</p>
+</div>
+<div class="section level3">
+<h3 id="step-8-pointwise-uncertainty-for-dynamic-asymmetry">Step 8: Pointwise uncertainty for dynamic asymmetry<a class="anchor" aria-label="anchor" href="#step-8-pointwise-uncertainty-for-dynamic-asymmetry"></a>
+</h3>
+<p>Bootstrap confidence intervals for dynamic multipliers can be calculated using <code><a href="reference/bootstrap.html">kardl::bootstrap()</a></code>. The namespace prefix selects this package’s implementation even when another package exposes the same function name.</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">bootstrap_results</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">kardl</span><span class="fu">::</span><span class="fu"><a href="reference/bootstrap.html">bootstrap</a></span><span class="op">(</span>horizon <span class="op">=</span> <span class="fl">12</span>, replications <span class="op">=</span> <span class="fl">1000L</span>, seed <span class="op">=</span> <span class="fl">123L</span><span class="op">)</span></span>
+<span><span class="co"># View bootstrap summary</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">bootstrap_results</span><span class="op">)</span></span></code></pre></div>
+<p>The example uses 1,000 replications and seed 123. The interval target is the signed contrast: the positive-unit response plus the signed negative-unit response (<code>_dif</code>). Only this contrast receives an interval. Centered residuals are sampled independently; dependent levels and lags are generated recursively from the same initial observations, and OLS refits the fixed selected equation. Observed regressors, deterministic controls, and lag choices stay fixed. Percentile endpoints use <code>quantile(type = 7)</code>. These pointwise intervals presume suitable exogenous conditioning regressors and independent, homoskedastic innovations. They do not supply simultaneous coverage, lag-selection uncertainty, or robust bootstrap cointegration testing. See Davison and Hinkley (1997), <em>Bootstrap Methods and their Application</em>, <a href="https://doi.org/10.1017/CBO9780511802843" class="external-link">doi:10.1017/CBO9780511802843</a>, for general bootstrap principles; this is not a proof of coverage for every NARDL specification. Inspect <code>kardl_extract(bootstrap_results, "bootstrap_info")</code> for the seed, elapsed seconds, and successful/failed counts. Failed draws abort rather than being dropped or retried.</p>
+<p>The plot shows intervals for the signed asymmetry contrast alongside the two response paths; it does not show separate confidence intervals for those paths.</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">bootstrap_results</span>, variables <span class="op">=</span> <span class="st">"drivers"</span><span class="op">)</span></span></code></pre></div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="advanced-specification-and-configuration">Advanced specification and configuration<a class="anchor" aria-label="anchor" href="#advanced-specification-and-configuration"></a>
+</h2>
+<div class="section level3">
+<h3 id="using-user-defined-lags">Using User-Defined Lags<a class="anchor" aria-label="anchor" href="#using-user-defined-lags"></a>
+</h3>
+<p>Specify custom lags to bypass automatic lag selection:</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">kardl_model2</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">my_formula</span>, <span class="va">Seatbelts</span>,</span>
+<span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">0</span><span class="op">)</span>, criterion <span class="op">=</span> <span class="st">"AIC"</span>, different_asym_lag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">kardl_model2</span>, <span class="st">"opt_lag"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Display model summary</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">kardl_model2</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level4">
-<h4 id="using-all-variables">Using All Variables<a class="anchor" aria-label="anchor" href="#using-all-variables"></a>
-</h4>
-<p>Use the <code>.</code> operator to include all variables except the dependent variable:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">Seatbelts</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span>formula <span class="op">=</span> <span class="va">DriversKilled</span> <span class="op">~</span> <span class="va">.</span> <span class="op">+</span> <span class="fu">deterministic</span><span class="op">(</span><span class="va">law</span><span class="op">)</span>, mode <span class="op">=</span> <span class="st">"grid"</span><span class="op">)</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="using-all-variables">Using All Variables<a class="anchor" aria-label="anchor" href="#using-all-variables"></a>
+</h3>
+<p>Use <code>.</code> to include the remaining supplied columns, excluding the dependent variable and explicitly deterministic controls. We first select the intended columns; using every casualty measure would change the empirical specification.</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dot_data</span> <span class="op">&lt;-</span> <span class="va">Seatbelts</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DriversKilled"</span>, <span class="st">"PetrolPrice"</span>, <span class="st">"drivers"</span>, <span class="st">"law"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">dot_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">DriversKilled</span> <span class="op">~</span> <span class="va">.</span> <span class="op">+</span> <span class="fu">deterministic</span><span class="op">(</span><span class="va">law</span><span class="op">)</span>, <span class="va">dot_data</span>,</span>
+<span>  maxlag <span class="op">=</span> <span class="fl">2</span>, mode <span class="op">=</span> <span class="st">"quick"</span>, criterion <span class="op">=</span> <span class="st">"AIC"</span>, different_asym_lag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">dot_model</span>, <span class="st">"independent_vars"</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level4">
-<h4 id="visualizing-lag-criteria">Visualizing Lag Criteria<a class="anchor" aria-label="anchor" href="#visualizing-lag-criteria"></a>
-</h4>
-<p>The <code>lag_criteria</code> component contains lag combinations and their criterion values. We visualize these to compare model selection criteria (AIC, BIC, HQ).</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="section level3">
+<h3 id="visualizing-lag-criteria">Visualizing Lag Criteria<a class="anchor" aria-label="anchor" href="#visualizing-lag-criteria"></a>
+</h3>
+<p>For this optional plot, fit a separate <code>mode = "grid"</code> model: that mode retains the complete <code>lag_criteria</code> table. The main <code>grid_custom</code> fit stores its selected-criterion result under <code>all_cr_lags</code>, rather than that full table, and remains the object used by the main analysis above.</p>
+<p>The <code>lag_criteria</code> component contains lag combinations and their criterion values. Each lag specification is a category, so we show separate points without connecting lines. Panels separate AIC, BIC, and HQ, with their own vertical scales; red stars mark the minimum within each criterion, including ties. Horizontal position does not imply a continuous ordering of lag specifications.</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyr.tidyverse.org" class="external-link">tidyr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="co"># Convert lag_criteria to a data frame</span></span>
-<span><span class="va">lag_criteria</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">kardl_model</span>, <span class="st">"lag_criteria"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">lag_criteria</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lag"</span>, <span class="st">"AIC"</span>, <span class="st">"BIC"</span>, <span class="st">"AICc"</span>, <span class="st">"HQ"</span><span class="op">)</span></span>
+<span><span class="va">criterion_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">my_formula</span>, <span class="va">Seatbelts</span>, maxlag <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>  mode <span class="op">=</span> <span class="st">"grid"</span>, criterion <span class="op">=</span> <span class="st">"AIC"</span>, different_asym_lag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">lag_criteria</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">criterion_model</span>, <span class="st">"lag_criteria"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">lag_criteria</span> <span class="op">&lt;-</span> <span class="va">lag_criteria</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">AIC</span>, <span class="va">BIC</span>, <span class="va">HQ</span><span class="op">)</span>, <span class="va">as.numeric</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Pivot to long format</span></span>
 <span><span class="va">lag_criteria_long</span> <span class="op">&lt;-</span> <span class="va">lag_criteria</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">AICc</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">AICc</span>, <span class="va">AdjR2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span></span>
 <span>    cols <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">AIC</span>, <span class="va">BIC</span>, <span class="va">HQ</span><span class="op">)</span>,</span>
 <span>    names_to <span class="op">=</span> <span class="st">"Criteria"</span>,</span>
@@ -221,19 +483,25 @@
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice_min</a></span><span class="op">(</span>order_by <span class="op">=</span> <span class="va">Value</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Plot</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
+<span></span>
+<span><span class="co"># Plot unordered lag specifications without interpolating between categories.</span></span>
+<span><span class="va">lag_criteria_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">lag_criteria_long</span>,</span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">lag</span>, y <span class="op">=</span> <span class="va">Value</span>, color <span class="op">=</span> <span class="va">Criteria</span>, group <span class="op">=</span> <span class="va">Criteria</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">lag</span>, y <span class="op">=</span> <span class="va">Value</span><span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">1.2</span>, alpha <span class="op">=</span> <span class="fl">0.55</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">Criteria</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, ncol <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">min_values</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">lag</span>, y <span class="op">=</span> <span class="va">Value</span><span class="op">)</span>,</span>
 <span>    color <span class="op">=</span> <span class="st">"red"</span>, size <span class="op">=</span> <span class="fl">3</span>, shape <span class="op">=</span> <span class="fl">8</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">min_values</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">lag</span>, y <span class="op">=</span> <span class="va">Value</span>, label <span class="op">=</span> <span class="va">lag</span><span class="op">)</span>,</span>
-<span>    vjust <span class="op">=</span> <span class="fl">1.5</span>, color <span class="op">=</span> <span class="st">"black"</span>, size <span class="op">=</span> <span class="fl">3.5</span></span>
+<span>    vjust <span class="op">=</span> <span class="op">-</span><span class="fl">0.7</span>, hjust <span class="op">=</span> <span class="fl">0</span>, color <span class="op">=</span> <span class="st">"black"</span>, size <span class="op">=</span> <span class="fl">3.5</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete</a></span><span class="op">(</span></span>
+<span>    breaks <span class="op">=</span> <span class="va">lag_criteria</span><span class="op">$</span><span class="va">lag</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">lag_criteria</span><span class="op">)</span>, by <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>    expand <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/expansion.html" class="external-link">expansion</a></span><span class="op">(</span>add <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
 <span>    title <span class="op">=</span> <span class="st">"Lag Criteria Comparison"</span>,</span>
@@ -241,622 +509,195 @@
 <span>    y <span class="op">=</span> <span class="st">"Criteria Value"</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>axis.text.x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>angle <span class="op">=</span> <span class="fl">45</span>, hjust <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>axis.text.x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>angle <span class="op">=</span> <span class="fl">45</span>, hjust <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">lag_criteria_plot</span></span></code></pre></div>
 </div>
-<div class="section level4">
-<h4 id="error-correction-model-ecm-estimation">Error Correction Model (ECM) Estimation<a class="anchor" aria-label="anchor" href="#error-correction-model-ecm-estimation"></a>
-</h4>
-<p>The <code><a href="reference/ecm.html">ecm()</a></code> function estimates a Restricted ECM for cointegration testing. We specify the same formula and lag structure as in the ARDL model.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">ecm_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ecm.html">ecm</a></span><span class="op">(</span></span>
-<span>  data <span class="op">=</span> <span class="va">Seatbelts</span>, formula <span class="op">=</span> <span class="va">my_formula</span>,</span>
-<span>  maxlag <span class="op">=</span> <span class="fl">4</span>, mode <span class="op">=</span> <span class="st">"grid_custom"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co"># View results</span></span>
+<div class="section level3">
+<h3 id="error-correction-model-ecm-estimation">Error Correction Model (ECM) Estimation<a class="anchor" aria-label="anchor" href="#error-correction-model-ecm-estimation"></a>
+</h3>
+<p>The <code><a href="reference/ecm.html">kardl::ecm()</a></code> function fits a separate two-stage ECM. Use an unrestricted <code><a href="reference/kardl.html">kardl()</a></code> fit for the implemented PSS bounds sequence; the generated two-stage residual is not validated for those reference values. This example retains the formula and supplies its own lag vector; it is a separate estimator, not a reparameterization of the main selected fit.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ecm_model</span> <span class="op">&lt;-</span> <span class="fu">kardl</span><span class="fu">::</span><span class="fu"><a href="reference/ecm.html">ecm</a></span><span class="op">(</span><span class="va">my_formula</span>, <span class="va">Seatbelts</span>, mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  criterion <span class="op">=</span> <span class="st">"AIC"</span>, different_asym_lag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">ecm_model</span><span class="op">)</span></span></code></pre></div>
 </div>
+<div class="section level3">
+<h3 id="inherited-settings-and-reset">Inherited settings and reset<a class="anchor" aria-label="anchor" href="#inherited-settings-and-reset"></a>
+</h3>
+<p>Stored formula/data and modeling choices can support repeated calls. An explicit argument still overrides its setting. Reset afterwards so later analyses do not inherit this example’s state.</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>formula <span class="op">=</span> <span class="va">my_formula</span>, data <span class="op">=</span> <span class="va">Seatbelts</span>, criterion <span class="op">=</span> <span class="st">"BIC"</span>,</span>
+<span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">stored_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/kardl_get.html">kardl_get</a></span><span class="op">(</span><span class="st">"criterion"</span>, <span class="st">"mode"</span><span class="op">)</span></span>
+<span><span class="va">explicit_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span>criterion <span class="op">=</span> <span class="st">"AIC"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/kardl_reset.html">kardl_reset</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="step-4-long-run-coefficients">Step 4: Long-Run Coefficients<a class="anchor" aria-label="anchor" href="#step-4-long-run-coefficients"></a>
+<h3 id="naming-and-display-settings">Naming and display settings<a class="anchor" aria-label="anchor" href="#naming-and-display-settings"></a>
 </h3>
-<p>We calculate long-run coefficients using <code><a href="reference/kardl_longrun.html">kardl_longrun()</a></code>, which standardizes coefficients by dividing them by the negative of the dependent variable’s long-run parameter.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Long-run coefficients</span></span>
-<span><span class="va">my_long</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl_longrun.html">kardl_longrun</a></span><span class="op">(</span><span class="va">kardl_model</span><span class="op">)</span></span>
-<span><span class="va">my_long</span></span></code></pre></div>
-<p>The <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> function provides detailed information about the long-run coefficients, including standard errors, t-values, and significance levels.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Summary of long-run coefficients</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">my_long</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="step-5-symmetry-test">Step 5: Symmetry Test<a class="anchor" aria-label="anchor" href="#step-5-symmetry-test"></a>
-</h3>
-<p>The <code><a href="reference/symmetrytest.html">symmetrytest()</a></code> function performs Wald tests to assess short- and long-run asymmetry in the model.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">ast</span> <span class="op">&lt;-</span> <span class="va">Seatbelts</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span></span>
-<span>    <span class="va">DriversKilled</span> <span class="op">~</span> <span class="va">PetrolPrice</span> <span class="op">+</span> <span class="va">drivers</span> <span class="op">+</span> <span class="fu">asymmetric</span><span class="op">(</span><span class="va">PetrolPrice</span> <span class="op">+</span> <span class="va">drivers</span><span class="op">)</span> <span class="op">+</span></span>
-<span>      <span class="fu">deterministic</span><span class="op">(</span><span class="va">law</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span>,</span>
-<span>    mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>    data <span class="op">=</span> <span class="va">_</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/symmetrytest.html">symmetrytest</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">ast</span></span></code></pre></div>
-<p>Summary of the symmetry test provides detailed results for both long-run and short-run asymmetry tests, including F-values, p-values, hypotheses, and test decisions.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Summary of symmetry test</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">ast</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="step-6-cointegration-tests">Step 6: Cointegration Tests<a class="anchor" aria-label="anchor" href="#step-6-cointegration-tests"></a>
-</h3>
-<p>We perform cointegration tests to assess long-term relationships using <code><a href="reference/pssf.html">pssf()</a></code>, <code><a href="reference/psst.html">psst()</a></code>, and <code><a href="reference/narayan.html">narayan()</a></code>.</p>
-<div class="section level4">
-<h4 id="pss-f-bound-test">PSS F Bound Test<a class="anchor" aria-label="anchor" href="#pss-f-bound-test"></a>
-</h4>
-<p>The <code><a href="reference/pssf.html">pssf()</a></code> function tests for cointegration using the Pesaran, Shin, and Smith F Bound test.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">test_result</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/pssf.html">pssf</a></span><span class="op">(</span>case <span class="op">=</span> <span class="fl">3</span>, signif_level <span class="op">=</span> <span class="st">"0.05"</span><span class="op">)</span></span>
-<span><span class="va">test_result</span></span></code></pre></div>
-<p>Summary of the PSS F Bound test provides detailed information about the test statistic, critical values, hypotheses, and decision regarding cointegration.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">test_result</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="pss-t-bound-test">PSS t Bound Test<a class="anchor" aria-label="anchor" href="#pss-t-bound-test"></a>
-</h4>
-<p>The <code><a href="reference/psst.html">psst()</a></code> function tests the significance of the lagged dependent variable’s coefficient.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">test_result</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/psst.html">psst</a></span><span class="op">(</span>case <span class="op">=</span> <span class="fl">3</span>, signif_level <span class="op">=</span> <span class="st">"0.05"</span><span class="op">)</span></span>
-<span><span class="va">test_result</span></span></code></pre></div>
-<p>Summary of the PSS t Bound test provides detailed information about the test statistic, critical values, hypotheses, and decision regarding cointegration.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">test_result</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="narayan-test">Narayan Test<a class="anchor" aria-label="anchor" href="#narayan-test"></a>
-</h4>
-<p>The <code><a href="reference/narayan.html">narayan()</a></code> function is tailored for small sample sizes. It tests for cointegration using critical values optimized for small samples.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">test_result</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/narayan.html">narayan</a></span><span class="op">(</span>case <span class="op">=</span> <span class="fl">3</span>, signif_level <span class="op">=</span> <span class="st">"0.05"</span><span class="op">)</span></span>
-<span><span class="va">test_result</span></span></code></pre></div>
-<p>Summary of the Narayan test provides detailed information about the test statistic, critical values, hypotheses, and decision regarding cointegration.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">test_result</span><span class="op">)</span></span></code></pre></div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="step-7-dynamic-multipliers">Step 7: Dynamic Multipliers<a class="anchor" aria-label="anchor" href="#step-7-dynamic-multipliers"></a>
-</h3>
-<p>The <code><a href="reference/mplier.html">mplier()</a></code> function calculates dynamic multipliers for the model, showing how changes in independent variables affect the dependent variable over time.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">multipliers</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/mplier.html">mplier</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co"># View multipliers of the model</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">multipliers</span>, <span class="st">"multipliers"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co"># View long-run multipliers</span></span>
-<span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">multipliers</span>, <span class="st">"omega"</span><span class="op">)</span></span>
-<span><span class="co"># View short-run multipliers</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">multipliers</span>, <span class="st">"lambda"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Plotting dynamic multipliers for specific variables can be done using the <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> function, which visualizes the response of the dependent variable to changes in independent variables over time.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">multipliers</span>, variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PetrolPrice"</span>, <span class="st">"drivers"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>To handle a large number of variables, you can specify a subset of variables to plot or use <code>variables = "all"</code> to visualize all dynamic multipliers.</p>
-<p>Bootstrap confidence intervals for dynamic multipliers can be calculated using the <code><a href="reference/bootstrap.html">bootstrap()</a></code> function, which provides robust estimates of uncertainty around the multipliers.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">bootstrap_results</span> <span class="op">&lt;-</span> <span class="va">kardl_model</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/bootstrap.html">bootstrap</a></span><span class="op">(</span>horizon <span class="op">=</span> <span class="fl">12</span>, replications <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="co"># View bootstrap summary</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">bootstrap_results</span><span class="op">)</span></span></code></pre></div>
-<p>Visualize bootstrap results for specific variables to understand the variability and confidence intervals of the dynamic multipliers.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">bootstrap_results</span>, variables <span class="op">=</span> <span class="st">"PetrolPrice"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="step-8-customizing-asymmetric-variables">Step 8: Customizing asymmetric Variables<a class="anchor" aria-label="anchor" href="#step-8-customizing-asymmetric-variables"></a>
-</h3>
-<p>We demonstrate how to customize prefixes and suffixes for asymmetric variables using <code><a href="reference/kardl_set.html">kardl_set()</a></code>.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Set custom prefixes and suffixes</span></span>
-<span><span class="fu"><a href="reference/kardl_reset.html">kardl_reset</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>asym_prefix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"asyP_"</span>, <span class="st">"asyN_"</span><span class="op">)</span>, asym_suffix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_PP"</span>, <span class="st">"_NN"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">kardl_custom</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">Seatbelts</span>, <span class="va">my_formula</span><span class="op">)</span></span>
-<span><span class="va">kardl_custom</span></span></code></pre></div>
-</div>
-</div>
-<div class="section level2">
-<h2 id="key-functions-and-parameters">Key Functions and Parameters<a class="anchor" aria-label="anchor" href="#key-functions-and-parameters"></a>
-</h2>
-<ul>
-<li>
-<p><strong><code>kardl(data, model, maxlag, mode, ...)</code></strong>:</p>
-<ul>
-<li>
-<code>data</code>: A time series dataset (e.g., a data frame with DriversKilled, PetrolPrice, drivers).</li>
-<li>
-<code>formula</code>: A formula specifying the long-run equation, e.g., <code>y ~ x + z + asymmetric(z) + lasymmetric(x2 + x3) + sasymmetric(x3 + x4) + deterministic(dummy1 + dummy2) + trend</code>. Supports:
-<ul>
-<li>
-<code>asymmetric()</code>: asymmetric effects for both short- and long-run dynamics.</li>
-<li>
-<code>lasymmetric()</code>: Long-run asymmetric variables.</li>
-<li>
-<code>sasymmetric()</code>: Short-run asymmetric variables.</li>
-<li>
-<code>deterministic()</code>: Fixed dummy variables.</li>
-<li>
-<code>trend</code>: Linear time trend.</li>
-</ul>
-</li>
-<li>
-<code>maxlag</code>: Maximum number of lags (default: 4). Use smaller values (e.g., 2) for small datasets, larger values (e.g., 8) for long-term dependencies.</li>
-<li>
-<code>mode</code>: Estimation mode:
-<ul>
-<li>
-<code>"quick"</code>: Verbose output for interactive use.</li>
-<li>
-<code>"grid"</code>: Verbose output with lag optimization.</li>
-<li>
-<code>"grid_custom"</code>: Silent, efficient execution.</li>
-<li>User-defined vector (e.g., <code>c(1, 2, 4, 5)</code> or <code>c(DriversKilled = 2, PetrolPrice_POS = 3, PetrolPrice_NEG = 1, drivers = 3)</code>).</li>
-</ul>
-</li>
-<li>Returns a list with components: <code>inputs</code>, <code>finalModel</code>, <code>start_time</code>, <code>end_time</code>, <code>properLag</code>, <code>time_span</code>, <code>opt_lag</code>, <code>lag_criteria</code>, <code>type</code> (“kardlmodel”).</li>
-</ul>
-</li>
-<li><p><strong><code>kardl_set(...)</code></strong>: Configures options like <code>criterion</code> (AIC, BIC, AICc, HQ), <code>different_asym_lag</code>, <code>asym_prefix</code>, <code>Sasymuffix</code>, <code>short_coef</code>, and <code>long_coef</code>. Use <code><a href="reference/kardl_get.html">kardl_get()</a></code> to retrieve settings and <code><a href="reference/kardl_reset.html">kardl_reset()</a></code> to restore defaults.</p></li>
-<li><p><strong><code>kardl_longrun(model)</code></strong>: Calculates standardized long-run coefficients, returning <code>type</code> (“kardl_longrun”), <code>coef</code>, <code>delta_se</code>, <code>results</code>, and <code>starsDesc</code>.</p></li>
-<li><p><strong><code>symmetrytest(model)</code></strong>: Performs Wald tests for short- and long-run asymmetry, returning <code>Lhypotheses</code>, <code>Lwald</code>, <code>Shypotheses</code>, <code>Swald</code>, and <code>type</code> (“symmetrytest”).</p></li>
-<li><p><strong><code>pssf(model, case, signif_level)</code></strong>: Performs the Pesaran, Shin, and Smith F Bound test for cointegration, supporting cases 1–5 and significance levels (“auto”, 0.01, 0.025, 0.05, 0.1, 0.10).</p></li>
-<li><p><strong><code>psst(model, case, signif_level)</code></strong>: Performs the PSS t Bound test, focusing on the lagged dependent variable’s coefficient.</p></li>
-<li><p><strong><code>narayan(model, case, signif_level)</code></strong>: Conducts the Narayan test for cointegration, optimized for small samples (cases 2–5).</p></li>
-<li><p><strong><code>ecm(data, model, maxlag, mode,  ...)</code></strong>: Conducts the Restricted ECM test for cointegration, with similar parameters to <code><a href="reference/kardl.html">kardl()</a></code> and case/significance level options.</p></li>
-</ul>
-<p>For detailed documentation, use <code><a href="reference/kardl.html">?kardl</a></code>, <code><a href="reference/kardl_set.html">?kardl_set</a></code>, <code><a href="reference/kardl_longrun.html">?kardl_longrun</a></code>, <code><a href="reference/symmetrytest.html">?symmetrytest</a></code>, <code><a href="reference/pssf.html">?pssf</a></code>, <code><a href="reference/psst.html">?psst</a></code>, <code><a href="reference/narayan.html">?narayan</a></code>, or <code><a href="reference/ecm.html">?ecm</a></code>.</p>
-</div>
-</div>
-<div class="section level1">
-<h1 id="options">Options<a class="anchor" aria-label="anchor" href="#options"></a>
-</h1>
-<p>The options for the KARDL package are set by the <code><a href="reference/kardl_set.html">kardl_set()</a></code> function in R. The default values are set in the <code>kardl_set</code> list. You can change the options by using the <code><a href="reference/kardl_set.html">kardl_set()</a></code> function with the desired parameters. The following options are available:</p>
+<p>Use <code><a href="reference/kardl_set.html">kardl_set()</a></code> to configure naming and display. Set naming templates before fitting. You can change display settings at any time.</p>
 <table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
 <thead><tr>
-<th>Option Name</th>
-<th>Default</th>
-<th>Description</th>
+<th>Setting</th>
+<th>Factory value</th>
 </tr></thead>
 <tbody>
 <tr>
-<td>formula</td>
+<td><code>asym_prefix</code></td>
+<td>Empty character vector</td>
+</tr>
+<tr>
+<td><code>asym_suffix</code></td>
+<td><code>c("_POS", "_NEG")</code></td>
+</tr>
+<tr>
+<td><code>long_coef</code></td>
+<td><code>"L{lag}.{var_name}"</code></td>
+</tr>
+<tr>
+<td><code>short_coef</code></td>
+<td><code>"L{lag}.d.{var_name}"</code></td>
+</tr>
+<tr>
+<td><code>print_wrap</code></td>
 <td>NULL</td>
-<td>The formula to be used for the model estimation</td>
 </tr>
 <tr>
-<td>data</td>
-<td>NULL</td>
-<td>The data to be used for the model estimation</td>
-</tr>
-<tr>
-<td>maxlag</td>
-<td>4</td>
-<td>The maximum number of lags to be considered for the model estimation</td>
-</tr>
-<tr>
-<td>mode</td>
-<td>“quick”</td>
-<td>The mode of the model estimation, can be “quick”, “grid”, “grid_custom” or a user-defined vector</td>
-</tr>
-<tr>
-<td>criterion</td>
-<td>“AIC”</td>
-<td>The criterion for model selection, can be “AIC”, “BIC”, “HQ” or a user-defined function</td>
-</tr>
-<tr>
-<td>different_asym_lag</td>
-<td>FALSE</td>
-<td>If TRUE, the asymmetry lags will be different for positive and negative shocks</td>
-</tr>
-<tr>
-<td>asym_prefix</td>
-<td>c()</td>
-<td>Prefix for asymmetry variables, default is empty</td>
-</tr>
-<tr>
-<td>asym_suffix</td>
-<td>c(“_POS”, “_NEG”)</td>
-<td>Suffix for asymmetry variables, default is “_POS” and “_NEG”</td>
-</tr>
-<tr>
-<td>long_coef</td>
-<td>“L{lag}.{varName}”</td>
-<td>Prefix for long-run coefficients, default is “L1.”</td>
-</tr>
-<tr>
-<td>short_coef</td>
-<td>“L{lag}.d.{varName}”</td>
-<td>Prefix for short-run coefficients, default is “L1.d.”</td>
-</tr>
-<tr>
-<td>batch</td>
-<td>“1/1”</td>
-<td>Batch size for parallel processing, default is “1/1”</td>
-</tr>
-<tr>
-<td>print_wrap</td>
-<td>NULL</td>
-<td>If not NULL, the output will be wrapped to the specified number of characters</td>
+<td><code>lag_notation</code></td>
+<td><code>"kardl"</code></td>
 </tr>
 </tbody>
 </table>
-<p>The details of the options are as follows:</p>
-<div class="section level3">
-<h3 id="id_1-model">1. model<a class="anchor" aria-label="anchor" href="#id_1-model"></a>
-</h3>
-<p><code>formula</code> is a formula object specifying the model to be estimated. The default value is <code>NULL</code>, which means that the user must provide a model formula when calling the <code><a href="reference/kardl.html">kardl()</a></code> function.</p>
-<div class="section level4">
-<h4 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a>
-</h4>
-<p>The <code>model</code> parameter defines the structure of the ARDL or NARDL model to be estimated. It should include the dependent variable on the left side of the formula and the independent variables, asymmetric components, deterministic variables, and trend (if applicable) on the right side. The formula can include: - <code>Asymmetric()</code>: To specify variables with asymmetric effects in both short- and long -run dynamics. - <code>Lasymmetric()</code>: To specify variables with asymmetric effects only in the long-run -dynamics. - <code>Sasymmetric()</code>: To specify variables with asymmetric effects only in the short-run -dynamics. - <code>Deterministic()</code>: To include fixed dummy variables (e.g., seasonal d -ummies, event dummies). - <code>trend</code>: To include a linear time trend in the model. When constructing the <code>model</code> formula, ensure that: - All variables used in the formula are present in the <code>data</code> provided. - The formula is syntactically correct and follows R’s formula conventions. - The use of asymmetric and deterministic functions is appropriate for the research question and data characteristics.</p>
-</div>
+<p>Set <code>lag_notation</code> to <code>"dynlm"</code>, <code>"eviews"</code>, <code>"stata"</code>, or <code>"math"</code> to change generated coefficient labels when printing a fit or an existing summary. For example, <code>kardl_set(lag_notation = "dynlm")</code> displays <code>L1.d.x</code> as <code>L(d(x), 1)</code>. Programmatic coefficient names stay in their fit-time form. See <code><a href="reference/kardl_set.html">?kardl_set</a></code> for the notation table and examples.</p>
 </div>
 <div class="section level3">
-<h3 id="id_2-data">2. data<a class="anchor" aria-label="anchor" href="#id_2-data"></a>
+<h3 id="customizing-asymmetric-variable-names">Customizing asymmetric variable names<a class="anchor" aria-label="anchor" href="#customizing-asymmetric-variable-names"></a>
 </h3>
-<p><code>data</code> is a data frame or time series object containing the variables to be used in the model estimation. The default value is <code>NULL</code>, which means that the user must provide a dataset when calling the <code><a href="reference/kardl.html">kardl()</a></code> function.</p>
-<div class="section level4">
-<h4 id="details-1">Details<a class="anchor" aria-label="anchor" href="#details-1"></a>
-</h4>
-<p>The <code>data</code> parameter is essential for the <code><a href="reference/kardl.html">kardl()</a></code> function to perform model estimation. It should contain all the variables specified in the model formula, including the dependent variable and any independent variables, asymmetric components, and deterministic variables defined in the formula. The trend will be generated automatically if specified in the formula. Input data can be in the form of a data frame, tibble, or time series object (e.g., <code>ts</code>, <code>xts</code>, <code>zoo</code>).</p>
-<p>When providing the <code>data</code>, ensure that: - The dataset is clean and free of missing values for the variables used in the model. - The variables are appropriately formatted (e.g., numeric for continuous variables). - The time series data is ordered correctly, especially if the analysis involves lagged variables.</p>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_3-maxlag">3. maxlag<a class="anchor" aria-label="anchor" href="#id_3-maxlag"></a>
-</h3>
-<p><code>maxlag</code> is an integer value specifying the maximum number of lags to be considered for the model estimation. The default value is <code>4</code>.</p>
-<div class="section level4">
-<h4 id="details-2">Details<a class="anchor" aria-label="anchor" href="#details-2"></a>
-</h4>
-<p>The <code>maxlag</code> parameter sets the upper limit for the number of lags that the <code><a href="reference/kardl.html">kardl()</a></code> function will evaluate when optimizing the lag structure of the model. This is particularly important when using modes like <code>"grid"</code> or <code>"grid_custom"</code>, where the function systematically tests different lag combinations up to the specified maximum. When choosing a value for <code>maxlag</code>, consider the following: - <strong>Data Frequency</strong>: For monthly data, a <code>maxlag</code> of 4 is often sufficient to capture short-term dynamics. For quarterly data, a lower <code>maxlag</code> ( e.g., 2) may be appropriate, while for daily data, a higher <code>maxlag</code> (e.g., 8 or more) might be necessary. - <strong>Sample Size</strong>: A larger <code>maxlag</code> increases the number of parameters to estimate, which can be problematic with small sample sizes. Ensure that the sample size is adequate to support the number of lags being considered. - <strong>Model Complexity</strong>: Higher <code>maxlag</code> values lead to more complex models, which may overfit the data. Balance the need for capturing dynamics with the risk of overfitting. - <strong>Computational Resources</strong>: Evaluating a large number of lag combinations can be computationally intensive. Consider the available resources and time constraints when setting <code>maxlag</code>.</p>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_4-mode">4. mode<a class="anchor" aria-label="anchor" href="#id_4-mode"></a>
-</h3>
-<p><code>mode</code> is a character string or numeric vector specifying the mode of the model estimation. The default value is <code>"quick"</code>. The available options are:<br>
-- <strong>“quick”</strong>: This mode provides a fast estimation of the model without optimizing the lags. It is suitable for initial explorations or when the user has a predefined lag structure. - <strong>“grid”</strong>: This mode performs a grid search over all possible lag combinations up to the specified <code>maxlag</code>. It provides verbose output, including the lag criteria for each combination, and is useful for thorough lag optimization. - <strong>“grid_custom”</strong>: Similar to <code>"grid"</code>, but with silent execution. It is more efficient for large datasets or when the user wants to avoid console output during the lag optimization process. - <strong>User-defined vector</strong>: The user can specify a custom lag structure by providing a numeric vector (e.g., <code>c(1, 2, 4, 5)</code>) or a named vector (e.g., <code>c(DriversKilled = 2, PetrolPrice_POS = 3, PetrolPrice_NEG = 1, drivers = 3)</code>). This allows for complete control over the lag selection process.</p>
-<div class="section level4">
-<h4 id="details-3">Details<a class="anchor" aria-label="anchor" href="#details-3"></a>
-</h4>
-<p>The <code>mode</code> parameter determines how the <code><a href="reference/kardl.html">kardl()</a></code> function approaches the estimation of the ARDL or NARDL model. Each mode has its advantages and is suited to different scenarios: - Use <code>"quick"</code> for rapid assessments when the lag structure is already known or when computational speed is a priority. - Use <code>"grid"</code> for comprehensive lag optimization, especially when the optimal lag structure is unknown. This mode is ideal for exploratory analysis and model selection. - Use <code>"grid_custom"</code> for efficient lag optimization without console output, particularly for large datasets or when running multiple models in batch mode. - Use a user-defined vector when the user has specific knowledge about the appropriate lags for each variable, allowing for tailored model specifications. When using <code>"grid"</code> or <code>"grid_custom"</code>, ensure that the <code>maxlag</code> parameter is set appropriately to balance the thoroughness of the search with computational feasibility.</p>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_5-criterion">5. criterion<a class="anchor" aria-label="anchor" href="#id_5-criterion"></a>
-</h3>
-<p><code>criterion</code> is a character string specifying the criterion to be used for selecting the optimal lags. The default value is <code>"AIC"</code>. The available options are:</p>
-<ul>
-<li>
-<strong>User defined function</strong>: For detailed information on the model selection criteria used in the methods, see the documentation for the <code>model_criterion</code> function.</li>
-<li>
-<strong>AIC</strong>: Akaike Information Criterion (AIC). This criterion balances model fit and complexity, favoring models with a lower AIC value. It is widely used in time series analysis and model selection.</li>
-<li>
-<strong>BIC</strong>: Schwarz Criterion (SC), also known as the Bayesian Information Criterion (BIC). This criterion imposes a stricter penalty for model complexity compared to AIC, often leading to simpler models when data size is large.</li>
-<li>
-<strong>AICc</strong>: Corrected Akaike Information Criterion. This is a modification of AIC that accounts for small sample sizes. It is more reliable than AIC when the number of observations is limited.</li>
-<li>
-<strong>HQ</strong>: Hannan-Quinn Criterion. This criterion is similar to AIC and BIC but uses a logarithmic penalty term that grows more slowly than BIC. It is often used in econometric applications.</li>
-</ul>
-<div class="section level4">
-<h4 id="details-4">Details<a class="anchor" aria-label="anchor" href="#details-4"></a>
-</h4>
-<p>For detailed information on the model selection criteria used in the methods, see the documentation for the <code>model_criterion</code> function.</p>
-<p>The choice of the criterion can significantly impact the selected lag length and, consequently, the performance of the model. Each criterion has its strengths and is suited to specific scenarios:</p>
-<ul>
-<li>Use <code>"AIC"</code> for general purposes, especially when prioritizing a good fit over simplicity.</li>
-<li>Use <code>"BIC"</code> when you prefer a more parsimonious model, particularly with large datasets.</li>
-<li>Use <code>"AICc"</code> when working with small sample sizes to avoid overfitting.</li>
-<li>Use <code>"HQ"</code> for a balance between AIC and BIC, often in econometrics or time series models.</li>
-</ul>
-<p>Ensure that the selected criterion aligns with the goals of your analysis and the characteristics of your data.</p>
-</div>
-<div class="section level4">
-<h4 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
-</h4>
-<div class="section level5">
-<h5 id="default-criterion-aic">Default criterion (AIC)<a class="anchor" aria-label="anchor" href="#default-criterion-aic"></a>
-</h5>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>criterion <span class="op">=</span> <span class="st">"AIC"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">my_formula</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level5">
-<h5 id="using-bic-for-lag-selection">Using BIC for lag selection<a class="anchor" aria-label="anchor" href="#using-bic-for-lag-selection"></a>
-</h5>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>criterion <span class="op">=</span> <span class="st">"BIC"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">my_formula</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level5">
-<h5 id="using-aicc-for-small-sample-sizes">Using AICc for small sample sizes<a class="anchor" aria-label="anchor" href="#using-aicc-for-small-sample-sizes"></a>
-</h5>
+<p>We demonstrate how to customize prefixes and suffixes for asymmetric variables using <code><a href="reference/kardl_set.html">kardl_set()</a></code>.</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>criterion <span class="op">=</span> <span class="st">"AICc"</span><span class="op">)</span></span>
-<span><span class="va">data</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">my_formula</span>, data<span class="op">=</span><span class="va">.</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/kardl_reset.html">kardl_reset</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>asym_prefix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"asyP_"</span>, <span class="st">"asyN_"</span><span class="op">)</span>, asym_suffix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_PP"</span>, <span class="st">"_NN"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">kardl_custom</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">my_formula</span>, <span class="va">Seatbelts</span>, maxlag <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  mode <span class="op">=</span> <span class="st">"grid_custom"</span>, criterion <span class="op">=</span> <span class="st">"AIC"</span>, different_asym_lag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">kardl_custom</span>, <span class="st">"opt_lag"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/kardl_reset.html">kardl_reset</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level5">
-<h5 id="using-hq-criterion">Using HQ criterion<a class="anchor" aria-label="anchor" href="#using-hq-criterion"></a>
-</h5>
+<div class="section level3">
+<h3 id="symbolic-formula-aliases">Symbolic formula aliases<a class="anchor" aria-label="anchor" href="#symbolic-formula-aliases"></a>
+</h3>
+<p>These symbolic examples illustrate equivalent role specifications; the placeholder variables are not part of Seatbelts. Prefer full names in analysis scripts.</p>
 <div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>criterion <span class="op">=</span> <span class="st">"HQ"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">my_formula</span><span class="op">)</span></span></code></pre></div>
-</div>
-</div>
+<code class="sourceCode R"><span><span class="va">same_formula</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="fu">asymmetric</span><span class="op">(</span><span class="va">x1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">sasymmetric</span><span class="op">(</span><span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">lasymmetric</span><span class="op">(</span><span class="va">x4</span> <span class="op">+</span> <span class="va">x5</span><span class="op">)</span> <span class="op">+</span> <span class="fu">deterministic</span><span class="op">(</span><span class="va">dummy1</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span></span>
+<span><span class="va">same_formula_abbrev</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="fu">asym</span><span class="op">(</span><span class="va">x1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">sasym</span><span class="op">(</span><span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">lasym</span><span class="op">(</span><span class="va">x4</span> <span class="op">+</span> <span class="va">x5</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/det.html" class="external-link">det</a></span><span class="op">(</span><span class="va">dummy1</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="id_6-different_asym_lag">6. different_asym_lag<a class="anchor" aria-label="anchor" href="#id_6-different_asym_lag"></a>
+<h3 id="counterexample-f-and-t-rejection-without-an-x-level-relation">Counterexample: F and t rejection without an x-level relation<a class="anchor" aria-label="anchor" href="#counterexample-f-and-t-rejection-without-an-x-level-relation"></a>
 </h3>
-<p><code>different_asym_lag</code> is a logical value (<code>TRUE</code> or <code>FALSE</code>) indicating whether positive and negative asymmetric variables should be assigned different lags during the estimation process. The default value is <code>FALSE</code>, meaning that both positive and negative components will use the same lag.</p>
-<div class="section level4">
-<h4 id="details-5">Details<a class="anchor" aria-label="anchor" href="#details-5"></a>
-</h4>
-<p>Asymmetric decomposition separates a variable into its positive and negative changes. In some models, it may be desirable to assign different lags to these components to capture distinct dynamic behaviors. Setting <code>different_asym_lag = TRUE</code> allows the function to optimize lags for positive and negative components independently. When <code>different_asym_lag = FALSE</code>, both components will share the same lag.</p>
-<p>This parameter is particularly useful when:</p>
-<ul>
-<li>Positive and negative changes in a variable are expected to have different impacts over time.</li>
-<li>The user wants more flexibility in modeling asymmetric responses.</li>
-</ul>
-<p><strong>Attention!</strong></p>
-<ul>
-<li>When <code>different_asym_lag = TRUE</code>, ensure that the model has sufficient data to estimate separate lags reliably.</li>
-<li>For models with limited observations or a high number of variables, <code>different_asym_lag = FALSE</code> may be more robust and computationally efficient.</li>
-</ul>
-</div>
-<div class="section level4">
-<h4 id="examples-1">Examples<a class="anchor" aria-label="anchor" href="#examples-1"></a>
-</h4>
-<div class="section level5">
-<h5 id="using-the-same-lag-for-positive-and-negative-components-default">Using the same lag for positive and negative components (default)<a class="anchor" aria-label="anchor" href="#using-the-same-lag-for-positive-and-negative-components-default"></a>
-</h5>
+<p>This constructed linear example has a stationary AR(1) response with coefficient 0.4 and an independent random-walk regressor. Its population regressor-level effect is zero by construction. We choose a fixed seed and lag specification, rather than searching across seeds or specifications. The example illustrates a possible failure of the two-rejection shortcut; it is neither a simulation study of test size nor a new degeneracy test.</p>
 <div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu">kadrl_set</span><span class="op">(</span>different_asym_lag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">my_formula</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20261021L</span><span class="op">)</span></span>
+<span><span class="va">degenerate_n</span> <span class="op">&lt;-</span> <span class="fl">400L</span></span>
+<span><span class="va">degenerate_x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">degenerate_n</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">degenerate_y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/arima.sim.html" class="external-link">arima.sim</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ar <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span>, n <span class="op">=</span> <span class="va">degenerate_n</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">degenerate_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/ts.html" class="external-link">ts</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">degenerate_y</span>, x <span class="op">=</span> <span class="va">degenerate_x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">degenerate_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, <span class="va">degenerate_data</span>, mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">degenerate_F</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pssf.html">pssf</a></span><span class="op">(</span><span class="va">degenerate_fit</span>, case <span class="op">=</span> <span class="fl">3</span>, signif_level <span class="op">=</span> <span class="fl">.05</span>,</span>
+<span>  critical_values <span class="op">=</span> <span class="st">"pss"</span><span class="op">)</span></span>
+<span><span class="va">degenerate_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/psst.html">psst</a></span><span class="op">(</span><span class="va">degenerate_fit</span>, case <span class="op">=</span> <span class="fl">3</span>, signif_level <span class="op">=</span> <span class="fl">.05</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>F <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">degenerate_F</span><span class="op">$</span><span class="va">statistic</span><span class="op">)</span>, t <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">degenerate_t</span><span class="op">$</span><span class="va">statistic</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># Both restrictions reject here, although y has no population x-level effect.</span></span>
+<span><span class="co"># Read the Degenerate level relationships section before interpreting them.</span></span></code></pre></div>
+<p>Both statistics cross their respective 5% rejection bounds in this run. That is consistent with the known stationary-response construction, not evidence of an economic equilibrium with the independent regressor. A small sample estimate of the x-level coefficient is not a calibrated regressor-level test. The main Seatbelts model above remains unchanged.</p>
 </div>
-<div class="section level5">
-<h5 id="assigning-different-lags-for-positive-and-negative-components">Assigning different lags for positive and negative components<a class="anchor" aria-label="anchor" href="#assigning-different-lags-for-positive-and-negative-components"></a>
-</h5>
+<div class="section level3">
+<h3 id="selected-variable-symmetry-and-utility-functions">Selected-variable symmetry and utility functions<a class="anchor" aria-label="anchor" href="#selected-variable-symmetry-and-utility-functions"></a>
+</h3>
+<p>The paper reports the joint workflow without repeating a second symmetry summary. To restrict the long-run test to petrol price and request a chi-squared reference distribution:</p>
 <div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>different_asym_lag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">my_formula</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/symmetrytest.html">symmetrytest</a></span><span class="op">(</span><span class="va">kardl_model</span>, selected_vars <span class="op">=</span> <span class="st">"PetrolPrice"</span>,</span>
+<span>  component <span class="op">=</span> <span class="st">"longrun"</span>, type <span class="op">=</span> <span class="st">"Chisq"</span><span class="op">)</span></span></code></pre></div>
+<p>These lower-level utilities are documented separately from the main estimation workflow. Use their help pages for their input structures and examples; they are not additional estimation methods.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Utility</th>
+<th>Purpose and reference</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code><a href="reference/model_criterion.html">model_criterion()</a></code></td>
+<td>Evaluate package scores or a custom function. Legacy AIC/BIC/HQ count regression coefficients and scale by sample size. Corrected Gaussian AICc counts fitted likelihood parameters including variance and divides the entire correction by <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>; unavailable corrections return <code>Inf</code>. See <code><a href="reference/model_criterion.html">help("model_criterion", package = "kardl")</a></code>.</td>
+</tr>
+<tr>
+<td><code><a href="reference/lmerge.html">lmerge()</a></code></td>
+<td>Merge named lists with earlier arguments taking precedence on overlapping names; currently experimental. See <code><a href="reference/lmerge.html">help("lmerge", package = "kardl")</a></code>.</td>
+</tr>
+<tr>
+<td><code><a href="reference/parse_formula_vars.html">parse_formula_vars()</a></code></td>
+<td>Identify the response, intercept/dot flags, ordinary variables, and variables inside named formula terms; currently experimental. See <code><a href="reference/parse_formula_vars.html">help("parse_formula_vars", package = "kardl")</a></code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The default lag search retains candidate-specific response rows for compatibility. For automatic unweighted OLS selection, explicitly use <code>selection_sample = "common"</code>. This selects one complete response sample from the maximum-lag union after constructing histories. The selected model retains its original data history and records rows, times and the lag ceiling in <code>est_info$selection_sample</code>. Quick uses maxlag; both grids use maxlag-1. The same mask applies across grid batches. Common mode does not accept fixed numeric lags or forwarded weights/offset/subset/na.action. Missing rows remain gaps, and a shared sample does not establish stable dynamics or robust inference.</p>
 </div>
 </div>
+<div class="section level2">
+<h2 id="empirical-scope-and-limits">Empirical scope and limits<a class="anchor" aria-label="anchor" href="#empirical-scope-and-limits"></a>
+</h2>
+<p><code>kardl</code> fits one response conditional on multiple regressors. Its dynamic paths describe specified regressor changes in that equation. They do not provide structural shock identification. In a policy-rate application, a rate increase/decrease or its partial sums are not automatically exogenous monetary-policy shocks. A causal claim requires a separate identification design; see <a href="https://doi.org/10.1257/jep.32.3.59" class="external-link">Nakamura and Steinsson (2018)</a>. The package does not supply instruments or a jointly identified structural system, and this illustration does not evaluate forecast accuracy.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Issue to assess</th>
+<th>Implemented scope and practical consequence</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Conditioning and feedback</td>
+<td>The conditional framework needs appropriate long-run forcing restrictions for regressors. Adding lags does not verify them or estimate their joint feedback system.</td>
+</tr>
+<tr>
+<td>Integration and deterministic terms</td>
+<td>Relevant bounds inference excludes I(2) variables and requires a justified case. The package does not automatically establish integration orders or select the economically appropriate deterministic restrictions.</td>
+</tr>
+<tr>
+<td>Lag dynamics and stability</td>
+<td>Lag candidates may use different response rows; per-observation scaling does not make those likelihoods directly comparable. Use the explicit common policy for supported OLS searches; shared rows are necessary for conventional likelihood comparison. Residual dynamics and the full lag polynomial still need assessment. A negative adjustment coefficient alone does not prove stability.</td>
+</tr>
+<tr>
+<td>Structural breaks</td>
+<td>No automatic break detection or time-varying estimation is provided. A level-shift dummy does not automatically handle slope or variance breaks.</td>
+</tr>
+<tr>
+<td>Heavy tails, outliers, and changing volatility</td>
+<td>There is no dedicated heavy-tail-robust estimator or calibration. Finite-moment/distribution assumptions still apply; changing a covariance matrix does not automatically recalibrate bounds or bootstrap inference.</td>
+</tr>
+<tr>
+<td>Multiplier intervals</td>
+<td>Independent centered-residual resampling assumes homoskedastic innovations and conditions on observed regressors and selected lags. It omits lag-selection uncertainty and supplies pointwise intervals, not simultaneous bands or robust cointegration testing.</td>
+</tr>
+<tr>
+<td>Many regressors or large lag searches</td>
+<td>No high-dimensional regularization or distributed fitting is provided, and no large-data benchmark is claimed. <code>batch</code> partitions a grid search; it does not launch workers or combine partitions automatically.</td>
+</tr>
+</tbody>
+</table>
+<p>Use a suitably identified system or other independently justified design when the question requires joint feedback or structural shocks. The choice of another model class does not itself identify a causal effect. Panel, quantile, Fourier, multiple-threshold, and wavelet extensions are outside this package’s present scope. These limits concern the implemented workflow, not a claim that all ARDL methods or all heavy-tailed datasets are unusable.</p>
 </div>
-<div class="section level3">
-<h3 id="id_7-asym_prefix">7. asym_prefix<a class="anchor" aria-label="anchor" href="#id_7-asym_prefix"></a>
-</h3>
-<p><code>asym_prefix</code> is a character vector specifying the prefixes used for naming asymmetric variables created during positive and negative decomposition. The default value is an empty vector <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, indicating that no prefixes are added by default.</p>
-<p>When specified, the prefixes are added to the beginning of variable names to represent the positive and negative decomposition:</p>
-<ul>
-<li>The first element in the vector corresponds to the positive decomposition.</li>
-<li>The second element in the vector corresponds to the negative decomposition.</li>
-</ul>
-<div class="section level4">
-<h4 id="details-6">Details<a class="anchor" aria-label="anchor" href="#details-6"></a>
-</h4>
-<p>Asymmetric decomposition is used to analyze the separate effects of positive and negative changes in a variable. For example, given a variable <code>X</code>, prefixes can be used to generate <code>POS_X</code> and <code>NEG_X</code> for the positive and negative components, respectively.</p>
-<p>By default, no prefixes are applied (<code>asym_prefix = c()</code>). However, users can define custom prefixes by providing a vector with two elements. For example:</p>
-<ul>
-<li>
-<code>kardl_set(asym_prefix = c("POS_", "NEG_"))</code> results in variable names such as <code>POS_X</code> and <code>NEG_X</code>.</li>
-<li>
-<code>kardl_set(asym_prefix = c("Increase_", "Decrease_"))</code> results in variable names such as <code>Increase_X</code> and <code>Decrease_X</code>.</li>
-</ul>
-<p><strong>Attention!</strong></p>
-<ul>
-<li>The vector must contain exactly two elements: the first for the positive decomposition and the second for the negative decomposition.</li>
-<li>If prefixes are used in combination with suffixes (via <code>asym_suffix</code>), ensure that the resulting variable names are meaningful and do not conflict.</li>
-</ul>
-</div>
-</div>
-<div class="section level3">
-<h3 id="examples-2">Examples<a class="anchor" aria-label="anchor" href="#examples-2"></a>
-</h3>
-<div class="section level4">
-<h4 id="using-default-no-prefixes">Using default (no prefixes)<a class="anchor" aria-label="anchor" href="#using-default-no-prefixes"></a>
-</h4>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span> asym_prefix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="custom-prefixes-for-positive-and-negative-decomposition">Custom prefixes for positive and negative decomposition<a class="anchor" aria-label="anchor" href="#custom-prefixes-for-positive-and-negative-decomposition"></a>
-</h4>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>asym_prefix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"POS_"</span>, <span class="st">"NEG_"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="combining-prefixes-with-suffixes">Combining prefixes with suffixes<a class="anchor" aria-label="anchor" href="#combining-prefixes-with-suffixes"></a>
-</h4>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span> asym_prefix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Change_"</span>, <span class="st">"Fall_"</span><span class="op">)</span>, asym_suffix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_High"</span>, <span class="st">"_Low"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_8-asym_suffix">8. asym_suffix<a class="anchor" aria-label="anchor" href="#id_8-asym_suffix"></a>
-</h3>
-<p><code>asym_suffix</code> is a character vector specifying the suffixes used for naming asymmetric variables created during positive and negative decomposition. The default value is <code>c("_POS", "_NEG")</code>, where:</p>
-<ul>
-<li>
-<code>"_POS"</code> is the suffix appended to variables representing the positive decomposition.</li>
-<li>
-<code>"_NEG"</code> is the suffix appended to variables representing the negative decomposition.</li>
-</ul>
-<div class="section level5">
-<h5 id="details-7">Details<a class="anchor" aria-label="anchor" href="#details-7"></a>
-</h5>
-<p>The order of the suffixes is important:</p>
-<ul>
-<li>The first element in the vector corresponds to the positive decomposition.</li>
-<li>The second element in the vector corresponds to the negative decomposition.</li>
-</ul>
-<p>Asymmetric decomposition is commonly used in models to separate the effects of positive and negative changes in a variable. For example, given a variable <code>X</code>, the decomposition may result in <code>X_POS</code> and <code>X_NEG</code> to represent its positive and negative components, respectively.</p>
-<p>By default, the suffixes <code>"_POS"</code> and <code>"_NEG"</code> are used, but users can customize them as needed by providing a custom vector. For example:</p>
-<ul>
-<li>
-<code>asym_suffix = c("_Increase", "_Decrease")</code> results in variable names such as <code>X_Increase</code> and <code>X_Decrease</code>.</li>
-<li>
-<code>asym_suffix = c("_Up", "_Down")</code> results in variable names such as <code>X_Up</code> and <code>X_Down</code>.</li>
-</ul>
-<p><strong>Attention!</strong></p>
-<ul>
-<li>Ensure that the custom suffix vector has exactly two elements:
-<ul>
-<li>The first element must always represent the positive decomposition.</li>
-<li>The second element must always represent the negative decomposition.</li>
-</ul>
-</li>
-<li>Providing more or fewer elements or incorrect ordering may cause errors in variable naming.</li>
-</ul>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_9-long_coef">9. long_coef<a class="anchor" aria-label="anchor" href="#id_9-long_coef"></a>
-</h3>
-<p><code>long_coef</code> is a character string specifying the prefix format for naming long-run coefficients in the model output. The default value is <code>"L{lag}.{varName}"</code>, where:</p>
-<ul>
-<li>
-<code>{lag}</code> is a placeholder for the lag number.</li>
-<li>
-<code>{varName}</code> is a placeholder for the variable name.</li>
-</ul>
-<p>This format generates names like <code>L1.X</code> for the first lag of variable <code>X</code>.</p>
-<div class="section level4">
-<h4 id="details-8">Details<a class="anchor" aria-label="anchor" href="#details-8"></a>
-</h4>
-<p>Long-run coefficients represent the long-term relationships between the dependent variable and independent variables in an ARDL or NARDL model. The <code>long_coef</code> parameter allows users to customize how these coefficients are named in the output, making it easier to identify and interpret them. The default format <code>"L{lag}.{varName}"</code> is widely used and provides clear information about the lag and variable associated with each coefficient. Users can modify the format by changing the <code>long_coef</code> string. For example:</p>
-<ul>
-<li>
-<code>long_coef = "LongRun_{varName}_Lag{lag}"</code> results in names like <code>LongRun_X_Lag1</code>.</li>
-<li>
-<code>long_coef = "LR_{varName}_L{lag}"</code> results in names like <code>LR_X_L1</code>.</li>
-</ul>
-<p><strong>Attention!</strong></p>
-<ul>
-<li>Ensure that the placeholders <code>{lag}</code> and <code>{varName}</code> are included in the custom format to maintain clarity in the coefficient names.</li>
-<li>Avoid using special characters or spaces in the format that may cause issues in R variable naming conventions.</li>
-</ul>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_10-short_coef">10. short_coef<a class="anchor" aria-label="anchor" href="#id_10-short_coef"></a>
-</h3>
-<p><code>short_coef</code> is a character string specifying the prefix format for naming short-run coefficients in the model output. The default value is <code>"L{lag}.d.{varName}"</code>, where:</p>
-<ul>
-<li>
-<code>{lag}</code> is a placeholder for the lag number.</li>
-<li>
-<code>{varName}</code> is a placeholder for the variable name.</li>
-</ul>
-<p>This format generates names like <code>L1.d.X</code> for the first lag of the differenced variable <code>X</code>.</p>
-<div class="section level4">
-<h4 id="details-9">Details<a class="anchor" aria-label="anchor" href="#details-9"></a>
-</h4>
-<p>Short-run coefficients capture the immediate effects of changes in independent variables on the dependent variable in an ARDL or NARDL model. The <code>short_coef</code> parameter allows users to customize how these coefficients are named in the output, facilitating easier identification and interpretation. The default format <code>"L{lag}.d.{varName}"</code> is commonly used and provides clear information about the lag, differencing, and variable associated with each coefficient. Users can modify the format by changing the <code>short_coef</code> string. For example:</p>
-<ul>
-<li>
-<code>short_coef = "ShortRun_{varName}_Lag{lag}"</code> results in names like <code>ShortRun_X_Lag1</code>.</li>
-<li>
-<code>short_coef = "SR_{varName}_L{lag}"</code> results in names like <code>SR_X_L1</code>.</li>
-</ul>
-<p><strong>Attention!</strong></p>
-<ul>
-<li>Ensure that the placeholders <code>{lag}</code> and <code>{varName}</code> are included in the custom format to maintain clarity in the coefficient names.</li>
-<li>Avoid using special characters or spaces in the format that may cause issues in R variable naming conventions.</li>
-</ul>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_11-batch">11. batch<a class="anchor" aria-label="anchor" href="#id_11-batch"></a>
-</h3>
-<p><code>batch</code> is a character string specifying the batch size for parallel processing during model estimation. The default value is <code>"1/1"</code>, indicating that the model estimation will be executed as a single job without batching.</p>
-<div class="section level4">
-<h4 id="details-10">Details<a class="anchor" aria-label="anchor" href="#details-10"></a>
-</h4>
-<p>The <code>batch</code> parameter is particularly useful when dealing with large datasets or complex models that require significant computational resources. By specifying a batch size, users can divide the model estimation process into smaller, more manageable segments, which can be processed in parallel. The format for the <code>batch</code> parameter is <code>"m/n"</code>, where:</p>
-<ul>
-<li>
-<code>m</code> is the number of batches to be processed in parallel.</li>
-<li>
-<code>n</code> is the total number of batches.</li>
-</ul>
-<p>For example, setting <code>batch = "2/4"</code> would divide the estimation into 4 batches, with 2 batches being processed simultaneously. This can significantly reduce computation time, especially for models with extensive lag structures or large numbers of variables.</p>
-<p><strong>Attention!</strong></p>
-<ul>
-<li>Ensure that the specified batch size is appropriate for the available computational resources (e.g., CPU cores, memory).</li>
-<li>Overloading the system with too many parallel processes may lead to performance degradation or failures.</li>
-<li>The effectiveness of batching may vary depending on the specific model and dataset characteristics.</li>
-</ul>
-</div>
-<div class="section level4">
-<h4 id="examples-3">Examples<a class="anchor" aria-label="anchor" href="#examples-3"></a>
-</h4>
-<div class="section level5">
-<h5 id="default-batch-size-no-batching">Default batch size (no batching)<a class="anchor" aria-label="anchor" href="#default-batch-size-no-batching"></a>
-</h5>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>batch <span class="op">=</span> <span class="st">"1/1"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">my_formula</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level5">
-<h5 id="using-a-batch-size-of-2-out-of-4">Using a batch size of 2 out of 4<a class="anchor" aria-label="anchor" href="#using-a-batch-size-of-2-out-of-4"></a>
-</h5>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>batch <span class="op">=</span> <span class="st">"2/4"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">my_formula</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level5">
-<h5 id="using-a-batch-size-of-3-out-of-6">Using a batch size of 3 out of 6<a class="anchor" aria-label="anchor" href="#using-a-batch-size-of-3-out-of-6"></a>
-</h5>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>batch <span class="op">=</span> <span class="st">"3/6"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kardl.html">kardl</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">my_formula</span><span class="op">)</span></span></code></pre></div>
-</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_12-print_wrap">12. print_wrap<a class="anchor" aria-label="anchor" href="#id_12-print_wrap"></a>
-</h3>
-<p><code>print_wrap</code> is an optional parameter that specifies the maximum number of characters per line for console output. The default value is <code>NULL</code>, which means that the output will not be wrapped and will be displayed in its entirety.</p>
-<div class="section level4">
-<h4 id="examples-4">Examples<a class="anchor" aria-label="anchor" href="#examples-4"></a>
-</h4>
-<div class="section level5">
-<h5 id="default-no-wrapping">Default (no wrapping)<a class="anchor" aria-label="anchor" href="#default-no-wrapping"></a>
-</h5>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>print_wrap <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level5">
-<h5 id="custom-wrapping-eg-80-characters-per-line">Custom wrapping (e.g., 80 characters per line)<a class="anchor" aria-label="anchor" href="#custom-wrapping-eg-80-characters-per-line"></a>
-</h5>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/kardl_set.html">kardl_set</a></span><span class="op">(</span>print_wrap <span class="op">=</span> <span class="fl">80L</span><span class="op">)</span></span></code></pre></div>
-</div>
-</div>
+<div class="section level2">
+<h2 id="complete-reference-and-scope">Complete reference and scope<a class="anchor" aria-label="anchor" href="#complete-reference-and-scope"></a>
+</h2>
+<p>Use <code><a href="reference/kardl.html">help("kardl", package = "kardl")</a></code> for full argument semantics and <code><a href="reference/kardl_extract.html">help("kardl_extract", package = "kardl")</a></code> for returned components. The reference also covers <code>kardl_set</code>, <code>kardl_get</code>, <code>kardl_reset</code>, <code>kardl_longrun</code>, <code>symmetrytest</code>, <code>pssf</code>, <code>psst</code>, <code>narayan</code>, <code>mplier</code>, <code>bootstrap</code>, and <code>ecm</code>. The two potentially ambiguous function names are qualified in executable examples.</p>
+<p>This illustration demonstrates a conditional single-equation workflow. Choosing lags or adding asymmetry does not establish cointegration, structural identification, or a causal policy effect. Bounds reference coverage, deterministic choices, integration orders, and residual behavior remain modeling decisions. See the package’s <a href="https://karamelikli.github.io/kardl/">website</a> and <a href="https://github.com/karamelikli/kardl" class="external-link">source repository</a> for documentation and issue reporting.</p>
 </div>
 <div class="section level2">
 <h2 id="contributing-to-kardl">Contributing to kardl<a class="anchor" aria-label="anchor" href="#contributing-to-kardl"></a>
@@ -866,7 +707,7 @@
 <h3 id="life-cycle-statement">Life Cycle Statement<a class="anchor" aria-label="anchor" href="#life-cycle-statement"></a>
 </h3>
 <p>This package is <strong>in a stable state of development, with active subsequent development primarily in response to user feedback.</strong></p>
-<p>The core functionality for linear and nonlinear ARDL/NARDL estimation, dynamic multipliers, symmetry tests, Narayan cointegration test, and bootstrap methods is considered stable and reliable.</p>
+<p>The package maintains its existing ARDL/NARDL workflow. The scope and validation limits of its inference procedures are described above and in the installed <code>VALIDATION.md</code>; lifecycle status is not statistical certification.</p>
 <p>Future development will mainly focus on: - Fixing bugs reported by users - Addressing feature requests (e.g., additional post-estimation tools, new test options, or performance improvements) - Maintaining compatibility with newer R versions and dependencies - Minor enhancements based on community needs</p>
 <p>Major new methodological features will only be added if they align with clear user demand or important advancements in the econometric literature.</p>
 </div>
@@ -884,7 +725,7 @@
 <div class="section level2">
 <h2 id="conclusion">Conclusion<a class="anchor" aria-label="anchor" href="#conclusion"></a>
 </h2>
-<p>The <code>kardl</code> package is a versatile tool for econometric analysis, offering robust support for symmetric and asymmetric ARDL/NARDL modeling, cointegration tests. Its flexible formula specification, lag optimization, and support for parallel processing make it ideal for studying complex economic relationships. For more information, visit <a href="https://github.com/karamelikli/kardl" class="external-link uri">https://github.com/karamelikli/kardl</a> or contact the authors at <a href="mailto:hakperest@gmail.com">hakperest@gmail.com</a>.</p>
+<p>The <code>kardl</code> package provides formula-based symmetric and asymmetric ARDL modeling, lag selection, and conditional post-estimation tools. The <code>batch</code> argument partitions a grid search; it does not launch parallel workers or combine partitions automatically. Inference remains subject to the specification and validation limits described above. For more information, visit <a href="https://github.com/karamelikli/kardl" class="external-link uri">https://github.com/karamelikli/kardl</a> or contact the authors at <a href="mailto:hakperest@gmail.com">hakperest@gmail.com</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="disclosures">Disclosures<a class="anchor" aria-label="anchor" href="#disclosures"></a>
@@ -894,7 +735,6 @@
 </ul>
 </div>
 </div>
-
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">

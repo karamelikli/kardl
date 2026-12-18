@@ -1,12 +1,20 @@
-#' @srrstats {G5.2} Tests exercise successful calls and error conditions for
-#' utility functions including `parse_formula_vars()`, `lmerge()`, and
-#' `batch_control()`.
-#' @srrstats {G5.3} Tests verify expected types, values, and list structure
-#' for utility function outputs.
-#' @srrstats {G5.6} Results of `model_criterion()` with a function argument
-#' match the base-R AIC/BIC exactly, confirming correctness.
-#' @srrstats {G2.6} `parse_formula_vars()` correctly extracts variables by
-#' name and group from complex formula expressions.
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+#' @srrstats {G5.6} Parameter recovery tests should test that the implementation
+#'   produces expected results given data with known properties.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
+#' @srrstats {G2.6} Software which accepts one-dimensional input should ensure
+#'   values are appropriately pre-processed regardless of class structures.
+#' Evidence: R/prepare.R; R/miscellaneous.R.
 test_that("model Criterion functions work correctly", {
   mylm <- lm(mpg ~ wt + hp, data = mtcars)
 
@@ -33,8 +41,7 @@ test_that("model Criterion functions work correctly", {
   expect_false(vars$dot)
 })
 
-#' @srrstats {G5.4a} Tests simple deterministic cases to verify formula
-#' parsing behaviour with the dot operator and no-intercept syntax.
+
 test_that("parse_formula_vars handles dot and intercept removal", {
   vars_dot <- parse_formula_vars(y ~ .)
   expect_true(vars_dot$dot)
@@ -46,24 +53,23 @@ test_that("parse_formula_vars handles dot and intercept removal", {
   expect_false(vars_noint2$intercept)
 })
 
-#' @srrstats {G5.4a} Confirms that a character string formula is coerced
-#' and parsed correctly.
+
 test_that("parse_formula_vars handles character input", {
   vars <- parse_formula_vars("y ~ x + z")
   expect_type(vars, "list")
   expect_true("x" %in% vars$outside)
 })
 
-#' @srrstats {G5.8c} Tests degenerate/unusual formula syntax (variable
-#' subtraction) to ensure robust parsing.
+#' @srrstats {G5.8c} Edge condition tests should cover data with all-NA fields
+#'   or columns or all identical fields or columns.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("parse_formula_vars handles subtraction of a variable", {
   vars <- parse_formula_vars(y ~ x + z - w)
   expect_true("w" %in% vars$outside)
 })
 
 
-#' @srrstats {G5.4a} Verifies correct priority logic: keys in the first list
-#' win over the same keys in the second list.
 test_that("lmerge prioritises first list", {
   a <- list(x = 1, y = 2)
   b <- list(x = 99, z = 3)
@@ -73,7 +79,7 @@ test_that("lmerge prioritises first list", {
   expect_identical(result$y, 2) #' only in a
 })
 
-#' @srrstats {G5.4a} Tests three-way merge with priority to the leftmost list.
+
 test_that("lmerge works with more than two lists", {
   a <- list(x = 1)
   b <- list(y = 2)
@@ -83,8 +89,7 @@ test_that("lmerge works with more than two lists", {
   expect_identical(result$z, 3)
 })
 
-#' @srrstats {G5.4a} Verifies lmerge behaviour with named atomic vectors
-#' in addition to lists.
+
 test_that("lmerge handles named vectors", {
   a <- c(k = 1)
   b <- c(k = 99, m = 5)
@@ -94,8 +99,6 @@ test_that("lmerge handles named vectors", {
 })
 
 
-#' @srrstats {G5.4a} Tests the single-batch case where all lag combinations
-#' are processed in one run.
 test_that("batch_control returns full range for '1/1'", {
   kardl_reset()
   spec <- kardl(
@@ -114,8 +117,7 @@ test_that("batch_control returns full range for '1/1'", {
   expect_identical(res$end_row, 100)
 })
 
-#' @srrstats {G5.4a} Tests that the second of four equal batches returns the
-#' correct start and end row indices.
+
 test_that("batch_control splits correctly for '2/4'", {
   fake_spec <- list(
     args_info = list(batch = "2/4"),
@@ -126,8 +128,11 @@ test_that("batch_control splits correctly for '2/4'", {
   expect_identical(res$end_row, 50)
 })
 
-#' @srrstats {G5.2a} Checks that an out-of-range batch number triggers a
-#' warning with an informative message.
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("batch_control warns & defaults to batch 1 on invalid batch num", {
   fake_spec <- list(
     args_info = list(batch = "10/4"),
@@ -136,9 +141,14 @@ test_that("batch_control warns & defaults to batch 1 on invalid batch num", {
   expect_warning(batch_control(fake_spec), "between 1 and")
 })
 
-#' @srrstats {G5.2a} Checks that a malformed batch string produces an
-#' informative error before any processing occurs.
-#' @srrstats {G5.8a} Confirms that invalid inputs are rejected early.
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.8a} Edge condition tests should cover zero-length data.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("batch_control errors on malformed batch string", {
   fake_spec <- list(
     args_info = list(batch = "bad_format"),

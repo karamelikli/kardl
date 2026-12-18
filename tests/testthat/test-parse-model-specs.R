@@ -1,11 +1,58 @@
-#' @srrstats {G5.0} Use standard test patterns with known properties
-#' @srrstats {G5.2, G5.2a, G5.2b} Test error/warning behavior with
-#' unique messages
-#' @srrstats {G5.4, G5.4c} Test correctness against expected outputs
-#' @srrstats {G5.8, G5.8a, G5.8b} Test edge conditions (missing/invalid inputs)
+#' @srrstats {G5.0} Included Seatbelts/IMF examples and inline fixed-seed data
+#'   generators are available with the package/test sources. Known numerical
+#'   properties are checked only in the named tests.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-bootstrap-inference.R; data/imf_example_data.rda.
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
+#' @srrstats {G5.4c} Where applicable, stored values may be drawn from published
+#'   paper outputs when code from original implementations is not available.
+#' Evidence: data-raw/README.md; data-raw/critical-values.csv;
+#'   tests/testthat/test-critical-value-data.R.
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.8a} Edge condition tests should cover zero-length data.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.8b} Edge condition tests should cover data of unsupported types
+#'   (e.g., character or complex numbers in functions designed only for numeric
+#'   data).
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 
 # Test 1: Basic functionality with valid inputs ----
-#' @srrstats {G5.4} Test produces expected results with fixed test data
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs works with valid formula", {
   inputs <- list(
     formula = y ~ x + sasymmetric(z) + deterministic(w)
@@ -43,9 +90,26 @@ test_that("parse_model_specs works with valid formula", {
 })
 
 # Test 2: Missing formula ----
-#' @srrstats {G2.13, G2.14} Test missing data handling
-#' @srrstats {G5.2a} Unique error message
-#' @srrstats {G5.2b} Explicit test triggers error condition
+#' @srrstats {G2.13} Statistical Software should implement appropriate checks
+#'   for missing data as part of initial pre-processing prior to passing data to
+#'   analytic algorithms.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G2.14} Where possible, all functions should provide options for
+#'   users to specify how to handle missing (NA) data.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("parse_model_specs stops when formula is missing", {
   inputs <- list()
 
@@ -57,8 +121,24 @@ test_that("parse_model_specs stops when formula is missing", {
 })
 
 # Test 3: Invalid formula type (character string) ----
-#' @srrstats {G2.1, G2.1a} Test type validation
-#' @srrstats {G5.2a, G5.2b} Test unique error for invalid type
+#' @srrstats {G2.1} Implement assertions on types of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.1a} Provide explicit secondary documentation of expectations on
+#'   data types of all vector inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("parse_model_specs stops when formula is a string", {
   inputs <- list(
     formula = "y ~ x + z"
@@ -72,8 +152,18 @@ test_that("parse_model_specs stops when formula is a string", {
 })
 
 # Test 4: Extract asymmetric variables correctly ----
-#' @srrstats {G2.3a} Test match.arg validation
-#' @srrstats {G5.4} Test correctness of variable extraction
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs extracts asymmetric variables", {
   inputs <- list(
     formula = y ~ x + asymmetric(z1) + lasymmetric(z2) + sasymmetric(z3)
@@ -89,7 +179,14 @@ test_that("parse_model_specs extracts asymmetric variables", {
 })
 
 # Test 5: Extract deterministic variables ----
-#' @srrstats {G5.4} Test deterministic variable extraction
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs extracts deterministic variables", {
   inputs <- list(
     formula = y ~ x + deterministic(w1) + deterministic(w2)
@@ -102,8 +199,23 @@ test_that("parse_model_specs extracts deterministic variables", {
 })
 
 # Test 6: Extract dependent and independent variables ----
-#' @srrstats {G2.0, G2.0a} Test length/commensurability assertions
-#' @srrstats {G5.4} Test variable extraction correctness
+#' @srrstats {G2.0} Implement assertions on lengths of inputs, particularly
+#'   through asserting that inputs expected to be single- or multi-valued are
+#'   indeed so.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.0a} Provide explicit secondary documentation of any
+#'   expectations on lengths of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs extracts dependent and independent vars", {
   inputs <- list(
     formula = y ~ x1 + x2 + sasymmetric(z) + deterministic(w)
@@ -117,7 +229,14 @@ test_that("parse_model_specs extracts dependent and independent vars", {
 })
 
 # Test 7: No constant term ----
-#' @srrstats {G5.4} Test intercept handling
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs handles no constant term", {
   inputs <- list(
     formula = y ~ 0 + x + sasymmetric(z)
@@ -129,7 +248,14 @@ test_that("parse_model_specs handles no constant term", {
 })
 
 # Test 8: Trend variable ----
-#' @srrstats {G5.4} Test special variable handling
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs handles trend variable", {
   inputs <- list(
     formula = y ~ trend + x + sasymmetric(z)
@@ -142,8 +268,18 @@ test_that("parse_model_specs handles trend variable", {
 })
 
 # Test 9: Multiple asymmetric specifications on same variable ----
-#' @srrstats {G2.3a} Test duplicate handling
-#' @srrstats {G5.4} Test uniqueness logic
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs handles multiple specs on same variable", {
   inputs <- list(
     formula = y ~ x + asymmetric(z) + sasymmetric(z)
@@ -156,8 +292,18 @@ test_that("parse_model_specs handles multiple specs on same variable", {
 })
 
 # Test 10: Dot notation ----
-#' @srrstats {G2.0a} Test data dimension expectations when data provided
-#' @srrstats {G5.4} Test dot notation expansion
+#' @srrstats {G2.0a} Provide explicit secondary documentation of any
+#'   expectations on lengths of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs handles dot notation", {
   mock_data <- data.frame(
     y = 1:5,
@@ -182,8 +328,18 @@ test_that("parse_model_specs handles dot notation", {
 })
 
 # Test 11: Edge case - empty formula after processing ----
-#' @srrstats {G5.8, G5.8a} Test zero-length/empty data
-#' @srrstats {G5.8b} Test minimal valid input
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.8a} Edge condition tests should cover zero-length data.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.8b} Edge condition tests should cover data of unsupported types
+#'   (e.g., character or complex numbers in functions designed only for numeric
+#'   data).
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("parse_model_specs handles minimal formula", {
   inputs <- list(
     formula = y ~ 1
@@ -197,7 +353,14 @@ test_that("parse_model_specs handles minimal formula", {
 })
 
 # Test 12: Settings attributes are correctly retrieved ----
-#' @srrstats {G5.4} Test settings retrieval
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs includes settings with proper structure", {
   inputs <- list(
     formula = y ~ x + sasymmetric(z)
@@ -215,7 +378,14 @@ test_that("parse_model_specs includes settings with proper structure", {
 })
 
 # Test 13: Trim whitespace from variable names ----
-#' @srrstats {G5.4} Test string preprocessing
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs trims whitespace from variable names", {
   inputs <- list(
     formula = y ~ x + sasymmetric(z) + deterministic(w)
@@ -228,7 +398,21 @@ test_that("parse_model_specs trims whitespace from variable names", {
 })
 
 # Test 14: Invalid asymmetric type ----
-#' @srrstats {G2.3a, G5.2a, G5.2b} Test match.arg error for invalid choices
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("parse_model_specs rejects invalid asymmetric type", {
   inputs <- list(
     formula = y ~ x + invalidtype(z)
@@ -241,8 +425,23 @@ test_that("parse_model_specs rejects invalid asymmetric type", {
 })
 
 # Test 15: NULL input edge condition ----
-#' @srrstats {G2.13, G2.14} Test missing data handling
-#' @srrstats {G5.8, G5.8c} Test NULL input edge case
+#' @srrstats {G2.13} Statistical Software should implement appropriate checks
+#'   for missing data as part of initial pre-processing prior to passing data to
+#'   analytic algorithms.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G2.14} Where possible, all functions should provide options for
+#'   users to specify how to handle missing (NA) data.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.8c} Edge condition tests should cover data with all-NA fields
+#'   or columns or all identical fields or columns.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("parse_model_specs handles NULL input appropriately", {
   expect_error(
     parse_model_specs(NULL),
@@ -251,8 +450,19 @@ test_that("parse_model_specs handles NULL input appropriately", {
 })
 
 # Test 16: All variables uniqueness ----
-#' @srrstats {G2.0} Test variable uniqueness assertions
-#' @srrstats {G5.4} Test all_vars contains unique values
+#' @srrstats {G2.0} Implement assertions on lengths of inputs, particularly
+#'   through asserting that inputs expected to be single- or multi-valued are
+#'   indeed so.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("parse_model_specs ensures unique variable lists", {
   inputs <- list(
     formula = y ~ x + x + sasymmetric(z) + sasymmetric(z)

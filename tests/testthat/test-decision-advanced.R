@@ -1,8 +1,18 @@
 #' Additional comprehensive tests for decision functions and edge cases
 #'
-#' @srrstats {G5.2} Tests exercise all decision branches
-#' @srrstats {G5.3} Tests verify decision consistency
-#' @srrstats {G5.8a} Tests handle edge cases and boundary conditions
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+#' @srrstats {G5.8a} Edge condition tests should cover zero-length data.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 
 test_that("psst decision handles inconclusive range", {
   kardl_reset()
@@ -58,49 +68,32 @@ test_that("narayan decision handles 0.1 vs 0.10 significance formats", {
   expect_s3_class(narayan_2, "htest")
 })
 
-test_that("bounds tests handle all case values", {
+test_that("t bounds refuse unsupported or incompatible explicit cases", {
   kardl_reset()
-
-  model <- kardl(DriversKilled ~ PetrolPrice + drivers,
-    data = Seatbelts,
-    maxlag = 1
-  )
-
-  # Test psst with cases 1, 3, 5 (2 and 4 map to 3 and 5)
-  psst_c1 <- psst(model, case = 1, sig = "auto")
-  expect_s3_class(psst_c1, "htest")
-  expect_true(is.numeric(psst_c1$case))
-
-  psst_c3 <- psst(model, case = 3, sig = "auto")
-  expect_s3_class(psst_c3, "htest")
-  expect_true(is.numeric(psst_c3$case))
-
-  psst_c5 <- psst(model, case = 5, sig = "auto")
-  expect_s3_class(psst_c5, "htest")
-  expect_true(is.numeric(psst_c5$case))
-
-  # Test psst with cases 2 and 4 (should map to 3 and 5)
-  psst_c2 <- psst(model, case = 2, sig = "auto")
-  expect_s3_class(psst_c2, "htest")
-
-  psst_c4 <- psst(model, case = 4, sig = "auto")
-  expect_s3_class(psst_c4, "htest")
+  model <- kardl(DriversKilled ~ PetrolPrice + drivers, Seatbelts, maxlag = 1)
+  expect_equal(psst(model, case = 3)$case, 3)
+  for (case in c(1, 5)) expect_error(psst(model, case = case), "incompatible")
+  for (case in c(2, 4)) {
+    expect_error(psst(model, case = case), "not implemented for restricted")
+  }
 })
 
-test_that("narayan handles case 1 appropriately", {
+test_that("Narayan rejects unsupported case I explicitly", {
   kardl_reset()
-
-  model <- kardl(DriversKilled ~ PetrolPrice + drivers,
-    data = Seatbelts,
-    maxlag = 1
+  on.exit(kardl_reset(), add = TRUE)
+  model <- kardl(DriversKilled ~ PetrolPrice + drivers, Seatbelts,
+    mode = c(1, 1, 1)
   )
-
-  # Case 1 is not implemented in Narayan
-  # The function should handle it gracefully
-  # This may produce NULL critical values
-  expect_silent({
-    narayan_c1 <- try(narayan(model, case = 1, sig = "auto"), silent = TRUE)
-  })
+  for (case in list(1, "1")) {
+    expect_error(
+      narayan(model, case = case, signif_level = "auto"),
+      paste0(
+        "Invalid 'case' specification for Narayan critical values; ",
+        "use cases 2-5."
+      ),
+      fixed = TRUE
+    )
+  }
 })
 
 test_that("critical values are correct for different k values", {

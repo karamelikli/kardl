@@ -8,8 +8,18 @@
 #' terms, asymmetric variables, and trend components.
 #' The function also supports automatic lag selection using various information
 #' criteria.
+#' By default, lag candidates may use different effective response rows.
+#' Set \code{selection_sample = "common"} to fit all evaluated candidates
+#' and the selected refit on one response-row set. Dividing scores by sample
+#' size alone does not establish different-data likelihood comparability.
+#' See \code{\link{model_criterion}} for score definitions and AICc counts.
 #'
 #' @details
+#' The original estimation call is stored in \code{est_info$original_call} and
+#' displayed
+#' by \code{print()} and \code{summary()}. The internal \code{lm()} call remains
+#' in \code{call}; resolved settings are recorded in \code{args_info}.
+#'
 #' The general formula for the long-run model is specified as follows:
 #' \deqn{
 #' \begin{aligned}
@@ -72,6 +82,17 @@
 #' the \code{kardl_set()} function.
 #'
 #'
+#' @section Defaults and settings precedence:
+#' The \code{NULL} defaults in the signature mean inherit the current value
+#' from \code{\link{kardl_set}}. An explicit non-NULL argument takes precedence
+#' over that setting. Initial (factory) settings are \code{maxlag = 4L},
+#' \code{mode = "quick"}, \code{criterion = "AIC"},
+#' \code{different_asym_lag = TRUE}, and \code{batch = "1/1"}.
+#' Formula and data have no factory values and must be supplied in the call
+#' or stored settings. Inspect settings with \code{\link{kardl_get}} and
+#' restore factory values with \code{\link{kardl_reset}}. For reproducible
+#' scripts, specify the modeling arguments explicitly or reset settings first.
+#'
 #' @param formula A formula specifying the long-run model equation. This formula
 #'        defines the relationships between the dependent variable and
 #'        explanatory variables, including options for deterministic terms,
@@ -110,8 +131,16 @@
 #' }
 #' }
 #'
-#' A \strong{trend} term may be included to capture deterministic linear
-#' time trends by simply adding \code{trend} to the formula.
+#' A bare \code{trend} term generates the observation index \code{1, ..., n}
+#' as a deterministic linear time trend. If the data already contain a column
+#' named \code{trend}, this syntax raises an error rather than silently using
+#' that column. Use \code{deterministic(trend)} without a bare \code{trend}
+#' to include the supplied column as a fixed control; this does not activate
+#' the generated-trend flag used for automatic bounds-case selection.
+#' Rename the column to use it as a response or dynamic regressor, or to include
+#' it alongside a generated trend. Dot notation excludes the reserved name
+#' \code{trend}; include it explicitly via \code{deterministic(trend)} if
+#' needed.
 #'
 #' The formula also supports the use of \code{.} to represent all available
 #' regressors in the supplied data (excluding the dependent variable),
@@ -157,7 +186,8 @@
 #'    variables as needed for ARDL and NARDL estimation.
 #'
 #' @param maxlag An integer specifying the maximum number of lags to be
-#'        considered for the model. The default value is \code{4}. This
+#'        considered for the model. The factory setting is \code{4L};
+#'        \code{NULL} inherits the current setting. This
 #'        parameter sets an upper limit on the lag length during the model
 #'        estimation process.
 #'
@@ -187,10 +217,24 @@
 #' }
 #'
 #'
+#' Grid search modes \code{"grid"} and \code{"grid_custom"} require
+#' \code{maxlag >= 2}. They enumerate lagged dependent differences from 1 to
+#' \code{maxlag - 1}, and regressor differences from 0 to \code{maxlag - 1}.
+#' A value of 1 gives an empty grid and is rejected explicitly. Use a numeric
+#' \code{mode} vector to specify the desired lags directly. These lag counts
+#' refer to differences in the conditional ECM, not the levels-ARDL orders.
+#' Function-valued criteria use \code{"quick"} or \code{"grid_custom"};
+#' the tabulated \code{"grid"} mode supports built-in criteria only.
+#'
 #' @param mode Specifies the mode of estimation and output control. This
 #'        parameter determines how the function handles lag estimation and what
 #'        kind of feedback or control is provided during the process. The
 #'        available options are:
+#'        Automatic modes require one non-missing character value without
+#'        dimensions: \code{"quick"}, \code{"grid"} or \code{"grid_custom"}.
+#'        Multiple names, unknown names, and character matrices/arrays are
+#'        rejected before lag selection. Numeric fixed-lag orders are described
+#'        below.
 #'
 #' \itemize{
 #' \item \strong{"quick"} (default):
@@ -241,8 +285,17 @@
 #' \itemize{
 #' \item When using a numeric vector, ensure the order of lag values matches
 #'   the variables in your formula.
-#' \item If using named vectors, double-check the variable names to avoid
-#'   mismatches or unintended results.
+#' \item Fixed lag orders must be a nonempty, finite plain numeric vector with
+#'   integer or double storage, no class and no matrix/array dimensions.
+#'   Factors, dates, date-times, durations and \code{AsIs} objects are refused
+#'   before arithmetic; class or unit information is not silently stripped.
+#'   Supply ordinary numeric lag counts after checking their meaning. Existing
+#'   whole-number and nonnegative requirements still apply.
+#' \item Named vectors must give each expected model component exactly once,
+#'   with no missing, empty, duplicate or unknown names. Reordered valid names
+#'   are supported. The error lists expected names, including the dependent
+#'   variable and separate positive/negative short-run components. Fixed
+#'   deterministic controls do not consume lag-vector entries.
 #' \item This mode bypasses the automatic lag optimization and assumes the
 #'   user-defined lags are correct.
 #' }
@@ -276,7 +329,19 @@
 #'       for more details on using custom criteria.
 #'
 #' @param different_asym_lag A logical value indicating whether to allow
-#'        different lag lengths for positive and negative decompositions.
+#'        different lag lengths for the positive and negative partial-sum
+#'        decompositions of asymmetric regressors.
+#'        \itemize{
+#'          \item \code{TRUE} (default): positive and negative branches may
+#'                receive different lag orders within the chosen search.
+#'          \item \code{FALSE}: the same lag order is imposed on both branches.
+#'        }
+#'        When \code{different_asym_lag = TRUE} the short-run symmetry test
+#'        (see \code{\link{symmetrytest}}) compares the cumulative sums of the
+#'        two branches, which may contain unequal numbers of coefficients.
+#'        Lag selection is performed on the same data that is subsequently
+#'        used for the symmetry test; the reported test statistic does not
+#'        account for this selection.
 #' @param batch A string specifying the batch processing configuration in the
 #'        format "current_batch/total_batches". If a user utilize grid or
 #'        grid_custom mode and want to split the lag search into multiple
@@ -286,6 +351,12 @@
 #'        The default value is "1/1", meaning that the entire lag search is
 #'        performed in a single batch.
 #'
+#' @param selection_sample A fully named, per-call policy: \code{"candidate"}
+#'        retains existing candidate-specific rows (default); \code{"common"}
+#'        uses complete cases of the maximum-lag union of the automatic search.
+#'        It is not a \code{kardl_set()} option. Common mode requires unweighted
+#'        OLS without forwarded weights, offset, subset or na.action; numeric
+#'        fixed-lag mode is not supported with this policy.
 #' @param ... Additional arguments that can be passed to the function. These
 #'        arguments can be used to specify other settings or parameters that
 #'        are not explicitly defined in the main arguments.
@@ -313,48 +384,146 @@
 #' }
 #'
 #'
+#' @section Methodological basis:
+#' The linear ARDL and long-run normalization follow Pesaran and Shin (1999).
+#' The unrestricted conditional ECM and its bounds-testing framework are
+#' from Pesaran, Shin, and Smith (2001); see \code{\link{pssf}} and
+#' \code{\link{psst}} for the actual restrictions and reference-table scope.
+#' Positive/negative partial sums and short-/long-run asymmetry follow Shin,
+#' Yu, and Greenwood-Nimmo (2014). Formula role combinations and separate
+#' component lag searches are package interfaces to these fitted equations;
+#' these references do not validate every selected specification or imply
+#' that asymmetry establishes cointegration.
+#' @references
+#' Pesaran, M. H. and Shin, Y. (1999). An autoregressive distributed-lag
+#' modelling approach to cointegration analysis. In S. Strom (ed.),
+#' \emph{Econometrics and Economic Theory in the 20th Century}, pp. 371--413.
+#' Cambridge University Press. \doi{10.1017/CCOL521633230.011}.
+#'
+#' Pesaran, M. H., Shin, Y., and Smith, R. J. (2001). Bounds testing approaches
+#' to the analysis of level relationships. Journal of Applied Econometrics,
+#' 16(3), 289--326. \doi{10.1002/jae.616}.
+#'
+#' Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+#' cointegration and dynamic multipliers in a nonlinear ARDL framework.
+#' In R. C. Sickles and W. C. Horrace (eds.), \emph{Festschrift in Honor of
+#' Peter Schmidt: Econometric Methods and Applications}, pp. 281--314.
+#' Springer. \doi{10.1007/978-1-4899-8008-3_9}.
+#' @references
+#' Nakamura, E. and Steinsson, J. (2018). Identification in macroeconomics.
+#' Journal of Economic Perspectives, 32(3), 59--86. \doi{10.1257/jep.32.3.59}.
+#'
+#' @section Selection sample:
+#' The common policy constructs all lags, partial sums and generated trends
+#' before choosing response rows. Its lag ceiling is \code{maxlag} for quick
+#' selection and \code{maxlag - 1} for both grids. Complete cases include the
+#' response, all candidate level/difference columns and deterministic controls.
+#' The mask covers the whole search even when a grid batch evaluates only part
+#' of it; quick remains a heuristic and is not guaranteed to find a grid
+#' optimum.
+#' Full histories and original row numbers are retained. Inspect
+#' \code{est_info$selection_sample} for rows, time values, effective n and
+#' ceiling.
+#' Interior omissions remain gaps; they are not imputed or compressed into
+#' consecutive time periods. Existing bootstrap contiguity checks still apply.
+#' A common row set does not establish correct dynamics, stable parameters,
+#' robust inference or finite-sample calibration after lag selection.
+#'
+#' @section Scope and assumptions:
+#' The package fits one response conditional on multiple regressors through
+#' \code{stats::lm()}. It does not estimate a joint multivariate feedback
+#' system or impose instruments, exclusion/sign restrictions, or another
+#' structural shock identification design. Dynamic multipliers describe
+#' specified regressor changes conditional on that fitted equation. A policy
+#' rate change or positive/negative partial sum is not automatically an
+#' exogenous policy shock; see Nakamura and Steinsson (2018) for identification
+#' in macroeconomics.
+#'
+#' The conditional ARDL/bounds framework requires suitable long-run forcing
+#' restrictions for the conditioning regressors, a justified deterministic
+#' case, relevant I(0)/I(1) orders excluding I(2), and adequate disturbance
+#' dynamics. Feedback/endogeneity can undermine the maintained conditional
+#' interpretation; adding lags does not itself verify those restrictions.
+#' Full lag dynamics determine stability. Information-criterion selection,
+#' non-rejection of a diagnostic, or a negative adjustment coefficient alone
+#' does not establish these conditions.
+#'
+#' There is no automatic structural-break detection or time-varying coefficient
+#' estimation. A supplied level-shift dummy does not automatically account for
+#' slope or variance breaks. No high-dimensional regularization, distributed
+#' fitting, or heavy-tail-robust estimator/calibration is provided. Large lag
+#' searches can become costly as regressor counts and lag bounds grow;
+#' \code{batch} partitions a grid search without launching workers or combining
+#' partitions automatically. No large-data benchmark is claimed.
+#'
+#' Finite-moment and distribution assumptions for the chosen inference still
+#' matter with outliers or heavy tails. Arbitrary covariance substitutions do
+#' not automatically recalibrate PSS/Narayan bounds or multiplier intervals.
+#' The implemented \code{\link{bootstrap}} uses independent centered residuals
+#' conditional on regressor paths and selected lags, assumes homoskedastic
+#' innovations, and does not account for lag selection or provide simultaneous
+#' bands, robust cointegration testing, or structural identification.
+#'
 #' @seealso  \code{\link{ecm}}, \code{\link{kardl_set}},
 #'           \code{\link{kardl_get}}, \code{\link{kardl_reset}},
 #'           \code{\link{model_criterion}}
 #'
-#' @srrstats {G1.1} The package documentation describes `kardl` as an R
-#'           implementation and extension of ARDL and NARDL workflows, with
-#'           emphasis on mixed symmetric and asymmetric regressors, flexible
-#'           lag selection, and dynamic multiplier methods.
-#' @srrstats {G2.0} Main input arguments including `formula`, `data`, `maxlag`,
-#'           `mode`, `criterion`, and `different_asym_lag` are validated before
-#'           estimation proceeds.
-#' @srrstats {G2.0a} The `formula` argument expects a single language object
-#'           specifying the long-run ARDL equation; `maxlag` must be a positive
-#'           integer; `mode` accepts predefined strings or a numeric lag vector.
-#' @srrstats {G2.1} The function checks that `formula` is a language object and
-#'           that `data` contains all variables referenced in the formula before
-#'           estimation.
-#' @srrstats {G2.3} Character-valued arguments such as `mode` and `criterion`
-#'           are matched against predefined acceptable values via `match.arg()`
-#'           internally.
-#' @srrstats {G2.3a} The `criterion` argument is matched against
-#'           `c("AIC", "BIC", "AICc", "HQ", "AdjR2")`; the `mode` argument
-#'           against `c("quick", "grid", "grid_custom")`.
-#' @srrstats {G2.4} Formula parsing and data alignment are performed before
-#'           estimation so all subsequent routines operate on a consistent
-#'           internal representation.
-#' @srrstats {G2.4a} The `maxlag` argument is treated as an integer count
-#'           before constructing lagged regressors.
-#' @srrstats {G2.13} Missing observations introduced by lagging and differencing
-#'           are handled during model-frame construction before estimation.
-#' @srrstats {G2.14} Observations unavailable after lag construction are
-#'           excluded from the estimation sample.
-#' @srrstats {TS1.0} The function accepts time-ordered data and constructs
-#'           lagged and differenced variables internally for ARDL and NARDL
-#'           estimation.
-#' @srrstats {TS1.3} A central preparation workflow parses the formula,
-#'           constructs lagged variables, and returns a uniform internal model
-#'           data structure.
-#' @srrstats {TS4.0} The fitted model is returned as an object of class
-#'           `kardl_lm` with dedicated `print`, `summary`, and accessor methods.
-#' @srrstats {TS4.0b} The return value uses the explicit class `kardl_lm`.
-#'
+#' @srrstats {G1.1} The package implements established single-equation methods
+#'   with an R formula workflow. Prior software overlap is acknowledged; no
+#'   unique component-lag capability or performance superiority is claimed.
+#' Evidence: README.md; vignettes/intro.Rmd; ../manuscript/article.Rnw.
+#' @srrstats {G2.0} Implement assertions on lengths of inputs, particularly
+#'   through asserting that inputs expected to be single- or multi-valued are
+#'   indeed so.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.0a} Provide explicit secondary documentation of any
+#'   expectations on lengths of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.1} Implement assertions on types of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.3} For univariate character input, restrict values to expected
+#'   options and handle or document case sensitivity.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.4} Provide appropriate mechanisms to convert between different
+#'   data types.
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#' @srrstats {G2.4a} Provide explicit conversion to integer via as.integer().
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#' @srrstats {G2.13} Statistical Software should implement appropriate checks
+#'   for missing data as part of initial pre-processing prior to passing data to
+#'   analytic algorithms.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G2.14} Where possible, all functions should provide options for
+#'   users to specify how to handle missing (NA) data.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {TS1.0} Time Series Software should use and rely on explicit class
+#'   systems developed for representing time series data, and should not permit
+#'   generic, non-time-series input.
+#' Evidence: R/prepare.R.
+#' @srrstats {TS1.3} Documented ts and tabular inputs pass through prepare(),
+#'   which normalizes the internal series representation. This does not
+#'   establish calendar-gap or arbitrary input-class support.
+#' Evidence: R/prepare.R; R/kardl.R; tests/testthat/test-parse-model-specs.R.
+#' @srrstats {TS4.0} Results use documented kardl_lm, kardl_longrun,
+#'   kardl_mplier, kardl_boot and test classes with extraction methods.
+#'   Returning the input data class is not required for the chosen alternative.
+#' Evidence: R/extract.R; R/kardl.R; R/longrun.R; R/multipliers.R;
+#'   tests/testthat/test-extract.R.
+#' @srrstats {TS4.0b} Results use documented kardl_lm, kardl_longrun,
+#'   kardl_mplier, kardl_boot and test classes with extraction methods.
+#'   Returning the input data class is not required for the chosen alternative.
+#' Evidence: R/extract.R; R/kardl.R; R/longrun.R; R/multipliers.R;
+#'   tests/testthat/test-extract.R.
 #' @export
 #'
 #' @import lmtest stats lifecycle
@@ -441,8 +610,15 @@ kardl <- function(
   criterion = NULL,
   different_asym_lag = NULL,
   batch = NULL,
-  ...
+  ...,
+  selection_sample = "candidate"
 ) {
+  original_call <- match.call()
+  if (!is.character(selection_sample) || length(selection_sample) != 1L ||
+        is.na(selection_sample) ||
+        !selection_sample %in% c("candidate", "common")) {
+    stop("selection_sample must be 'candidate' or 'common'.", call. = FALSE)
+  }
   # backward compatibility
   if (inherits(data, "formula")) {
     lifecycle::deprecate_warn(
@@ -470,9 +646,25 @@ kardl <- function(
     mode = mode,
     criterion = criterion,
     different_asym_lag = different_asym_lag,
-    batch = batch
+    batch = batch,
+    selection_sample = selection_sample
   )
   otherargs_info <- list(...)
+  if (selection_sample == "common") {
+    row_controls <- c("weights", "offset", "subset", "na.action")
+    supplied <- names(otherargs_info)
+    blocked <- supplied[vapply(supplied, function(x) {
+      nzchar(x) &&
+        any(startsWith(row_controls, x))
+    }, logical(1))]
+    if (length(blocked)) {
+      stop(
+        "selection_sample = 'common' currently requires unweighted OLS ",
+        "without forwarded weights, offset, subset or na.action.",
+        call. = FALSE
+      )
+    }
+  }
   kardl_vars <- lmerge(args_info, otherargs_info)
   my_names <- names(kardl_vars)
   for (i in seq_along(kardl_vars)) {
@@ -501,122 +693,44 @@ kardl <- function(
     }
   }
   spec <- prepare(kardl_vars)
-  makemodel(spec, ...)
+  if (selection_sample == "common") {
+    spec$selection_info <- .kardl_common_selection(spec)
+  }
+  model <- makemodel(spec, ...)
+  model$est_info$original_call <- original_call
+  if (!is.null(spec$selection_info)) {
+    actual_rows <- suppressWarnings(as.integer(rownames(model$model)))
+    if (!identical(actual_rows, spec$selection_info$rows) ||
+          stats::nobs(model) != spec$selection_info$n) {
+      stop(
+        "The common-sample fit changed the planned response rows.",
+        call. = FALSE
+      )
+    }
+    model$est_info$selection_sample <- spec$selection_info
+  }
+  model
 }
 #' Estimate a Restricted ECM Model
 #' @description
 #' `r lifecycle::badge('experimental')`
 #'
-#' The `ecm` function estimates a restricted Error Correction Model (ECM) based
-#' on the provided data and model specification. This function is designed to
-#' test for cointegration using the PSS t Bound test, which assesses the
-#' presence of a long-term equilibrium relationship between the dependent
-#' variable and the independent variables in the model.
+#' Fit a two-stage error-correction model: first regress lagged dependent
+#' levels on the long-run regressor levels, then include the resulting
+#' residual as \code{EcmRes} in the short-run difference regression.
+#' This estimator is distinct from the unrestricted conditional ECM fitted
+#' by \code{kardl()}. PSS bounds critical values are not validated here for
+#' its generated error-correction residual; use \code{kardl()} for the
+#' implemented F/t bounds sequence. The adjustment coefficient by itself
+#' does not establish cointegration or dynamic stability.
 #'
-#'
+#' @inheritSection kardl Scope and assumptions
 #' @inheritParams kardl
+#' @details The optional \code{selection_sample} policy applies to the initial
+#' \code{kardl()} search only. It does not validate the separate two-stage
+#' error-correction estimator's bounds reference or provide structural
+#' inference.
 #' @inheritSection kardl Notation of reported coefficients
-#'
-#' @section Hypothesis testing:
-#'
-#' The null and alternative hypotheses for the restricted ECM test are as
-#' follows:
-#'
-#'   \deqn{\mathbf{H_{0}:} \theta  =   0}
-#'   \deqn{\mathbf{H_{1}:} \theta  \neq 0}
-#'
-#'   The null hypothesis (\eqn{H_{0}}) states that there is no cointegration in
-#'   the model, meaning that the long-run relationship between the variables is
-#'   not significant. The alternative hypothesis (\eqn{H_{1}}) suggests that
-#'   there is cointegration, indicating a significant long-term relationship
-#'   between the variables.
-#'
-#'   The test statistic is calculated as the t-statistic of the coefficient of
-#'   the error correction term (\eqn{\theta}) in the ECM model. If the absolute
-#'   value of the t-statistic exceeds the critical value from the PSS t Bound
-#'   table, we reject the null hypothesis in favor of the alternative
-#'   hypothesis, indicating that cointegration is present.
-#'
-#'   The cases for the restricted ECM Bound test are defined as follows:
-#'
-#' \itemize{
-#' \item \code{case 1}: No constant, no trend.
-#'
-#'   This case is used when the model does not include a constant term or a
-#'   trend term. It is suitable for models where the variables are stationary
-#'   and do not exhibit any long-term trends.
-#'
-#'   The model is specified as follows:
-#'
-#'   \deqn{
-#' \begin{aligned}
-#' \Delta y_t =  \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-#' \sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-#' \theta (y_{t-1}  - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-#' \end{aligned}
-#' }
-#'
-#' \item \code{case 2}: Restricted constant, no trend.
-#'
-#'   This case is used when the model includes a constant term but no trend
-#'   term. It is suitable for models where the variables exhibit a long-term
-#'   relationship but do not have a trend component.
-#'
-#'   The model is specified as follows:
-#'
-#'   \deqn{
-#'   \begin{aligned}
-#'   \Delta y_t &= \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-#'   \sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-#'   \theta (y_{t-1} - \alpha_0 - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-#'   \end{aligned}
-#'   }
-#'
-#' \item \code{case 3}: Unrestricted constant, no trend.
-#'
-#'   This case is used when the model includes an unrestricted constant term
-#'   but no trend term. It is suitable for models where the variables exhibit
-#'   a long-term relationship with a constant but do not have a trend
-#'   component.
-#'
-#'   The model is specified as follows:
-#'
-#'   \deqn{
-#'   \begin{aligned}
-#'   \Delta y_t &= \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-#'   \sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-#'   \theta (y_{t-1} - \alpha_0 - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-#'   \end{aligned}
-#'     }
-#'
-#' \item \code{case 4}: Unrestricted Constant, restricted trend.
-#'
-#'   This case is used when the model includes an unrestricted constant term
-#'   and a restricted trend term. It is suitable for models where the variables
-#'   exhibit a long-term relationship with a constant and a trend component.
-#'
-#'   The model is specified as follows:
-#'
-#'   \deqn{
-#'   \begin{aligned}
-#'   \Delta y_t &= \phi + \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-#'   \sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-#'   \theta (y_{t-1} - \pi (t-1) - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-#'   \end{aligned}
-#'    }
-#'
-#' \item \code{case 5}: Unrestricted constant, unrestricted trend.
-#' }
-#'
-#' The Error Correction Model (ECM) is specified as follows:
-#'
-#' \deqn{
-#' \begin{aligned}
-#' \Delta y_t &= \phi + \varphi t + \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-#' \sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-#' \theta (y_{t-1} - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-#' \end{aligned}
-#' }
 #'
 #' @return A list containing the results of the restricted ECM test, including:
 #' \itemize{
@@ -645,21 +759,44 @@ kardl <- function(
 #'       representing the estimated ARDL or NARDL model.
 #' }
 #'
-#' @srrstats {G2.0} Input arguments `formula`, `data`, `maxlag`, `mode`,
-#'           `criterion`, `different_asym_lag`, and `batch` are validated before
-#'           the ECM is estimated.
-#' @srrstats {G2.1} The function checks that `formula` is a valid language
-#'           object and that `data` contains all model variables before
-#'           proceeding.
-#' @srrstats {TS2.0} ECM estimation assumes a regular ordered sequence after
-#'           preprocessing; structurally missing observations created by
-#'           lagging are handled explicitly.
-#' @srrstats {TS2.1} Missing-data handling is part of the model-preparation
-#'           step, not a separate imputation system.
-#' @srrstats {TS4.0} The fitted ECM is returned as an object of class
-#'           `kardl_lm` with dedicated `print` and `summary` methods.
-#'
+#' @srrstats {G2.0} Implement assertions on lengths of inputs, particularly
+#'   through asserting that inputs expected to be single- or multi-valued are
+#'   indeed so.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.1} Implement assertions on types of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {TS2.0} Time Series Software which presumes or requires regular
+#'   data should only allow explicit missing values, and should issue
+#'   appropriate diagnostic messages, potentially including errors, in response
+#'   to any implicit missing values.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R.
+#' @srrstats {TS2.1} Where possible, all functions should provide options for
+#'   users to specify how to handle missing data.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R.
+#' @srrstats {TS4.0} Results use documented kardl_lm, kardl_longrun,
+#'   kardl_mplier, kardl_boot and test classes with extraction methods.
+#'   Returning the input data class is not required for the chosen alternative.
+#' Evidence: R/extract.R; R/kardl.R; R/longrun.R; R/multipliers.R;
+#'   tests/testthat/test-extract.R.
 #' @export
+#' @section Methodological basis:
+#' Engle and Granger (1987) provide the cointegration/error-correction
+#' representation and two-step estimation background. Here the implementation
+#' first estimates the lagged-level regression and then uses its generated
+#' residual in a selected short-run equation, as described above. This
+#' reference does not supply PSS critical values for that generated residual
+#' or justify its ordinary regression t statistic as a cointegration test.
+#' The first-stage normalization differs from the unrestricted conditional
+#' ECM route documented in \code{\link{kardl}}.
+#' @references
+#' Engle, R. F. and Granger, C. W. J. (1987). Co-integration and error
+#' correction: representation, estimation, and testing. Econometrica,
+#' 55(2), 251--276. \doi{10.2307/1913236}.
+#'
+#' Nakamura, E. and Steinsson, J. (2018). Identification in macroeconomics.
+#' Journal of Economic Perspectives, 32(3), 59--86. \doi{10.1257/jep.32.3.59}.
 #' @seealso \code{\link{kardl}} \code{\link{pssf}} \code{\link{psst}}
 #'          \code{\link{ecm}} \code{\link{narayan}}
 #'
@@ -678,11 +815,12 @@ kardl <- function(
 #' ecm_model_grid <- ecm(mode = "grid")
 #' ecm_model_grid
 #'
-#' # Checking the cointegration test results using Pesaran t test
-#' psst(ecm_model_grid)
+#' # Inspect the estimated two-stage adjustment coefficient
+#' coef(ecm_model_grid)["EcmRes"]
 #'
-#' # Getting the details of psst result
-#' summary(psst(ecm_model_grid))
+#' # For bounds inference, fit an unrestricted conditional ECM
+#' bounds_model <- kardl(mode = "grid_custom")
+#' summary(psst(bounds_model))
 #'
 #' # Using the grid_custom mode for faster execution without console output
 #' ecm_model <- ecm(
@@ -741,8 +879,10 @@ ecm <- function(
   criterion = NULL,
   different_asym_lag = NULL,
   batch = NULL,
-  ...
+  ...,
+  selection_sample = "candidate"
 ) {
+  original_call <- match.call()
   if (inherits(data, "formula")) {
     lifecycle::deprecate_warn(
       when = "2.0.1",
@@ -771,7 +911,8 @@ ecm <- function(
     criterion = criterion,
     different_asym_lag = different_asym_lag,
     batch = batch,
-    ...
+    ...,
+    selection_sample = selection_sample
   )
 
   ecm_data <- get_proper$model
@@ -796,6 +937,8 @@ ecm <- function(
 
   ecm_l <- lm(longrun_eq, ecm_data, ...)
   ecm_l$call <- longrun_eq
+  attr(ecm_l, "kardl_lag_terms") <- kardl_model_lag_terms(get_proper)
+  class(ecm_l) <- c("kardl_ecm_stage", class(ecm_l))
 
   ecm_data$EcmRes <- residuals(ecm_l)
 
@@ -841,14 +984,17 @@ ecm <- function(
     notes_array <- c(
       notes_array,
       paste0(
-        "The coefficient of the error correction term (EcmRes) is less ",
-        "than -1. This may suggest over-adjustment or instability in the ",
-        "long-run relationship."
+        "The error-correction coefficient (EcmRes) is ",
+        signif(coef(ecm_s)[["EcmRes"]], 4),
+        "; it is negative and its magnitude exceeds 1. This indicates ",
+        "overshooting in the error-correction component. Assess dynamic ",
+        "stability using the full lag structure."
       )
     )
   }
 
   ecm_output$notes <- notes_array
+  ecm_output$est_info$original_call <- original_call
   class(ecm_output) <- c("kardl_lm", "lm")
   ecm_output
 }
@@ -890,14 +1036,8 @@ predict.kardl_lm <- function(object, newdata = NULL, ...) {
 #' Computes a model selection criterion (AIC, BIC, AICc, HQ, or AdjR2) or
 #' applies a user-defined function to evaluate a statistical model.
 #'
-#' @param lm_model An object containing the fitted model. The object should
-#'        include at least:
-#' \itemize{
-#' \item \code{lm_model$model} - the actual fitted model object
-#'       (e.g., from \code{lm}, \code{glm}).
-#' \item \code{k} - the number of estimated parameters.
-#' \item \code{n} - the sample size.
-#' }
+#' @param lm_model A fitted single-response linear model of class \code{lm}
+#'        or an inheriting class such as \code{kardl_lm}.
 #' @param cr A character string specifying the criterion to compute.
 #'           Options are \code{"AIC"}, \code{"BIC"}, \code{"AICc"},\code{"HQ"}
 #'           and \code{"AdjR2"}. Alternatively, a user-defined function can be
@@ -906,8 +1046,9 @@ predict.kardl_lm <- function(object, newdata = NULL, ...) {
 #' @param ... Additional arguments passed to the user-defined criterion
 #'        function if \code{cr} is a function.
 #'
-#' @return A numeric value representing the selected criterion, normalized
-#'         by the sample size if one of the predefined options is used.
+#' @return The selected score. AIC/BIC/HQ and AICc use the documented
+#'         per-observation scaling; AdjR2 is negative adjusted R-squared.
+#'         AICc returns \code{Inf} when \eqn{n \leq K+1}.
 #'
 #' @details
 #' This function returns model selection criteria used to compare the quality of
@@ -921,9 +1062,19 @@ predict.kardl_lm <- function(object, newdata = NULL, ...) {
 #'
 #' Note: The predefined string options (e.g., \code{"AIC"}) are \strong{not}
 #' the same as the built-in R functions \code{AIC()} or \code{BIC()}.
-#' In particular, the values returned by this function are adjusted by
-#' dividing by the sample size \code{n} (i.e., normalized AIC/BIC), which
-#' makes it more comparable across datasets of different sizes.
+#' AIC/BIC/HQ retain the package's legacy regression-coefficient count
+#' (excluding residual variance); they are not \code{stats::AIC()}/n or
+#' \code{stats::BIC()}/n. AICc instead uses the Gaussian likelihood parameter
+#' count \eqn{K}, including residual variance, and divides the complete
+#' corrected criterion by \code{stats::nobs(lm_model)}.
+#' Dividing by sample size does not justify comparing different response
+#' observations. Lag candidates can lose different initial rows. For a
+#' conventional likelihood comparison, explicitly construct candidates on
+#' the same response rows. \code{kardl(selection_sample = "common")} can
+#' construct a shared response sample for its supported automatic OLS searches;
+#' this standalone scoring function does not align supplied models.
+#' AICc is a Gaussian linear-model score, not a guarantee of finite-sample
+#' validity for selected dynamic or heteroskedastic models.
 #'
 #' The function returns:
 #' \itemize{
@@ -931,13 +1082,14 @@ predict.kardl_lm <- function(object, newdata = NULL, ...) {
 #'       Criterion divided by \code{n}.
 #' \item \strong{"BIC"}:  \eqn{ \frac{\log(n) \cdot k - 2\ell}{n} } Bayesian
 #'       Information Criterion divided by \code{n}.
-#' \item \strong{"AICc"}: \eqn{ \frac{2k(k+1)}{n - k - 1} +
-#'  \frac{2k - 2\ell}{n} }
-#'       Corrected Akaike Information Criterion divided by \code{n}.
+#' \item \strong{"AICc"}: \eqn{(-2\ell+2K+2K(K+1)/(n-K-1))/n}.
+#'       The entire correction is divided by \eqn{n}; \eqn{K} is the
+#'       \code{df} attribute of \code{logLik(lm_model)}. Undefined corrections
+#'       with \eqn{n \leq K+1} have score \code{Inf}.
 #' \item \strong{"HQ"}: \eqn{ \frac{2 \log(\log(n)) \cdot k - 2\ell}{n} }
 #'       Hannan-Quinn Criterion divided by \code{n}.
 #' \item \strong{"AdjR2"}: Adjusted R-squared, computed as
-#' \eqn{1 - \frac{(1 - R^2)(n - 1)}{n - k - 1}}. In this case, higher values
+#' \code{summary(lm_model)$adj.r.squared}. In this case, higher values
 #' indicate better models, but the function still returns the negative of the
 #' adjusted R-squared for consistency with the minimization approach of the
 #' other criteria.
@@ -952,21 +1104,33 @@ predict.kardl_lm <- function(object, newdata = NULL, ...) {
 #'
 #' If \code{cr} is a function, it is called with the fitted model and any
 #' additional arguments passed through \code{...}.
+#'
+#' @references
+#' Hurvich CM, Tsai CL (1989). Regression and time series model selection in
+#' small samples. Biometrika, 76(2), 297--307.
+#' \doi{10.1093/biomet/76.2.297}.
+#' See also \code{stats::AIC} for the same-data comparison requirement.
 #' @seealso \code{\link{kardl}}
 #'
-#' @srrstats {G1.6} This function provides criteria for model selection,
-#'           including AIC, BIC, AICc, HQ, and adjusted R-squared, which can be
-#'           used in R based model selection processes too.
-#' @srrstats {G2.3} The `cr` argument is matched against
-#'           `c("AIC", "BIC", "AICc", "HQ", "AdjR2")` via `match.arg()` when a
-#'           string is supplied.
-#' @srrstats {G2.3a} `match.arg()` is used to validate the `cr` argument when it
-#'            is a character string.
-#' @srrstats {G2.3b} Using `tolower()` to make the `cr` argument
-#'            case-insensitive.
-#' @srrstats {G3.0} Numerical comparisons in criterion calculations use
-#'           tolerance-based floating-point arithmetic where appropriate.
-#'
+
+#' @srrstats {G2.3} For univariate character input, restrict values to expected
+#'   options and handle or document case sensitivity.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.3b} Either use tolower() or equivalent to ensure input of
+#'   character parameters is not case dependent, or explicitly document that
+#'   parameters are strictly case-sensitive.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G3.0} Statistical software should never compare floating point
+#'   numbers for equality. All numeric equality comparisons should either ensure
+#'   that they are made between integers, or use appropriate tolerances for
+#'   approximate equality.
+#' Evidence: R/; tests/testthat/.
 #' @export
 #' @examples
 #'
@@ -1049,8 +1213,19 @@ model_criterion.lm <- function(lm_model, cr, ...) {
     val <- switch(my_cr,
       "aic" = (2 * k - 2 * llh) / n,
       "bic" = (log(n) * k - 2 * llh) / n,
-      "aicc" = ((2 * k * (k + 1)) / (n - k - 1)) +
-        ((2 * k - 2 * llh) / n),
+      "aicc" = {
+        # Gaussian likelihood counts the fitted regression rank and variance.
+        n_aicc <- stats::nobs(lm_model)
+        k_aicc <- attr(llh, "df")
+        if (n_aicc <= k_aicc + 1) {
+          Inf
+        } else {
+          as.numeric(
+            (-2 * llh + 2 * k_aicc +
+               2 * k_aicc * (k_aicc + 1) / (n_aicc - k_aicc - 1)) / n_aicc
+          )
+        }
+      },
       "hq" = (2 * log(log(n)) * k - 2 * llh) / n,
       "adjr2" = -summary(lm_model)$adj.r.squared
     )
@@ -1115,6 +1290,9 @@ makemodel.quick <- function(spec, ...) {
 
   # for faster access to the extracted information in the loop
   s_info <- spec$extracted_info
+  if (!is.null(spec$selection_info)) {
+    s_info$data <- .kardl_common_selection_data(spec)
+  }
 
   x_length <- length(s_info$short_run_vars)
   lags_list <- rep(0, x_length)
@@ -1157,16 +1335,31 @@ makemodel.quick <- function(spec, ...) {
     toporders <- rbind(toporders, c(order1, base_cr))
     while (!ardl_converge) {
       for (j in 1:(x_length - 1)) {
+        # In a tied search, move both prepared branches as one coordinate.
+        # Keep the existing coordinate traversal for separate-branch searches.
+        lag_group <- j + 1L
+        if (!spec$args_info$different_asym_lag) {
+          for (variable in s_info$asym_short_vars) {
+            pair <- match(
+              paste0(
+                .kardl_settings_env$asym_prefix,
+                variable, .kardl_settings_env$asym_suffix
+              ),
+              s_info$short_run_vars
+            )
+            if ((j + 1L) %in% pair) lag_group <- pair
+          }
+        }
         order2_back <- order1
         order2_forth <- order1
         if (order1[j + 1] == 0) {
-          order2_forth[j + 1] <- order1[j + 1] + 1
+          order2_forth[lag_group] <- order1[j + 1] + 1
         } else {
           if (order1[j + 1] == spec$args_info$maxlag) {
-            order2_back[j + 1] <- order1[j + 1] - 1
+            order2_back[lag_group] <- order1[j + 1] - 1
           } else {
-            order2_back[j + 1] <- order1[j + 1] - 1
-            order2_forth[j + 1] <- order1[j + 1] + 1
+            order2_back[lag_group] <- order1[j + 1] - 1
+            order2_forth[lag_group] <- order1[j + 1] + 1
           }
         }
         model0 <- my_est(order2_back)
@@ -1196,6 +1389,13 @@ makemodel.quick <- function(spec, ...) {
     }
   }
 
+  if (!is.function(spec$args_info$criterion) &&
+        tolower(spec$args_info$criterion) == "aicc" &&
+        !any(is.finite(toporders[, "criterion_value"]))) {
+    stop("AICc is undefined for all evaluated candidates; require n > K + 1.",
+      call. = FALSE
+    )
+  }
   min_value <- toporders[
     which.min(toporders[, "criterion_value"]), ,
     drop = FALSE
@@ -1340,6 +1540,9 @@ makemodel.grid_custom <- function(spec, ...) {
   spec$extracted_info <- lmerge(batch, spec$extracted_info)
   # for faster access to the extracted information in the loop
   s_info <- spec$extracted_info
+  if (!is.null(spec$selection_info)) {
+    s_info$data <- .kardl_common_selection_data(spec)
+  }
 
   order_for_short_run <- rep(
     list((spec$args_info$maxlag - 1):0),
@@ -1363,7 +1566,8 @@ makemodel.grid_custom <- function(spec, ...) {
     }
   }
   colnames(lag_queue) <- s_info$short_run_vars
-  min_cr <- 1000000
+  # A valid criterion can be shifted or scaled beyond any finite sentinel.
+  min_cr <- Inf
   opt_row <- 0
 
   for (i in batch$start_row:batch$end_row) {
@@ -1388,6 +1592,12 @@ makemodel.grid_custom <- function(spec, ...) {
     }
   }
 
+  if (opt_row == 0L) {
+    stop(
+      "No candidate has a finite criterion value; for AICc require n > K + 1.",
+      call. = FALSE
+    )
+  }
   end_lag <- paste(lag_queue[batch$end_row, ], collapse = ",")
   start_lag <- paste(lag_queue[batch$start_row, ], collapse = ",")
 
@@ -1478,6 +1688,9 @@ makemodel.grid <- function(spec, ...) {
 
   # for faster access to the extracted information in the loop
   s_info <- spec$extracted_info
+  if (!is.null(spec$selection_info)) {
+    s_info$data <- .kardl_common_selection_data(spec)
+  }
 
   lag_criteria <- matrix(NA, s_info$lag_rows_number, 6)
   colnames(lag_criteria) <- c("lag", "AIC", "BIC", "AICc", "HQ", "AdjR2")
@@ -1542,7 +1755,7 @@ makemodel.grid <- function(spec, ...) {
     hq <- (2 * log(log(n)) * k - 2 * llh) / n
     lag_criteria[i, 2] <- aic
     lag_criteria[i, 3] <- bic
-    lag_criteria[i, 4] <- aic + ((2 * k * (k + 1)) / (n - k - 1))
+    lag_criteria[i, 4] <- model_criterion(the_results, "AICc")
     lag_criteria[i, 5] <- hq
     lag_criteria[i, 6] <- summary(the_results)$adj.r.squared
     progress_bar(i, batch$end_row, as.character(lag_criteria[i, 1]))
@@ -1586,7 +1799,28 @@ makemodel.grid <- function(spec, ...) {
     "HQ" = hq_row,
     "AdjR2" = adjr2_row
   )
+  if (tolower(spec$args_info$criterion) == "aicc" &&
+        !is.finite(as.numeric(lag_criteria[proper_row, 4]))) {
+    stop("AICc is undefined for all evaluated candidates; require n > K + 1.",
+      call. = FALSE
+    )
+  }
   proper_lag <- lag_matrix[proper_row, ]
+
+  # Return the selected candidate rather than the last model in the grid loop.
+  my_formula <- as.formula(paste0(
+    pre_model$ls_dependent, "~",
+    paste(pre_model$ls_longrun,
+      make_shortrun_model(
+        s_info$short_run_vars, unlist(proper_lag),
+        s_info$deterministic
+      ),
+      sep = "+"
+    )
+  ))
+  the_results <- lm(formula = my_formula, data = model_data, ...)
+  k <- length(the_results$coefficients)
+  n <- length(the_results$residuals)
 
   max_lag <- max(proper_lag)
   end_time <- Sys.time()

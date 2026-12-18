@@ -1,8 +1,19 @@
 #' Tests for error conditions and edge cases in kardl functions
 #'
-#' @srrstats {G5.2} Tests for error handling and validation
-#' @srrstats {G5.8} Tests verify expected errors occur
-#' @srrstats {G5.8b} Tests validate error messages
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.8b} Edge condition tests should cover data of unsupported types
+#'   (e.g., character or complex numbers in functions designed only for numeric
+#'   data).
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 
 test_that("kardl_extract errors with invalid what for kardl_lm", {
   kardl_reset()
@@ -157,22 +168,15 @@ test_that("kardl works with different criterion functions", {
   expect_s3_class(model_hq, "kardl_lm")
 })
 
-test_that("case mapping in tests is correct", {
-  kardl_reset()
-
-  model <- kardl(DriversKilled ~ PetrolPrice + drivers,
-    data = Seatbelts,
-    maxlag = 1
-  )
-
-  # Test that case 2 maps correctly (should map to 3 in some contexts)
-  pssf_c2 <- pssf(model, case = 2, sig = "auto")
-  expect_true(is.numeric(pssf_c2$case))
-
-  # Test that case 4 maps correctly (should map to 5 in some contexts)
-  pssf_c4 <- pssf(model, case = 4, sig = "auto")
-  expect_true(is.numeric(pssf_c4$case))
-})
+test_that(
+  "explicit restricted cases are preserved or rejected on incompatible fits",
+  {
+    kardl_reset()
+    model <- kardl(DriversKilled ~ PetrolPrice + drivers, Seatbelts, maxlag = 1)
+    expect_equal(pssf(model, case = 2)$case, 2)
+    expect_error(pssf(model, case = 4), "incompatible")
+  }
+)
 
 test_that("kardl works with Lasymmetric specification", {
   kardl_reset()

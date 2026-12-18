@@ -1,7 +1,13 @@
-#' @srrstats {G5.2} Tests exercise successful calls and error conditions for
-#' print, summary, and plot S3 methods across all kardl object classes.
-#' @srrstats {G5.3} Tests verify expected output strings, class labels, and
-#' component values for summary and print methods.
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 
 local_models <- local({
   kardl_reset()
@@ -17,17 +23,22 @@ local_models <- local({
 })
 
 
-#' @srrstats {G5.3} Checks that `print.kardl_lm()` outputs the lag summary
-#' line for both linear and asymmetric model objects.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 test_that("print.kardl_lm produces expected output", {
   expect_output(print(local_models$linear), "Optimal lags")
   expect_output(print(local_models$asym), "Optimal lags")
 })
 
 
-#' @srrstats {G5.3} Checks that `kardl_longrun()` returns a `kardl_longrun`
-#' object with a populated summary table containing estimation type and
-#' coefficient labels.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 test_that("summary_kardl_longrun works (class is kardl_longrun)", {
   expect_warning(
     lr <- kardl_longrun(local_models$linear)
@@ -44,8 +55,11 @@ test_that("summary_kardl_longrun works (class is kardl_longrun)", {
   expect_output(print(sm), "Coefficients")
 })
 
-#' @srrstats {G5.3} Checks that print and summary for `kardl_symmetric`
-#' produce the correct class and output strings for the F-test variant.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 test_that("print and summary of kardl_symmetric (type F) work", {
   st <- symmetrytest(local_models$asym)
 
@@ -57,15 +71,20 @@ test_that("print and summary of kardl_symmetric (type F) work", {
   expect_output(print(sm), "Symmetry Test Summary")
 })
 
-#' @srrstats {G5.7} Tests that the `level` argument is accepted and does not
-#' alter the returned class.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("summary.kardl_symmetric with a custom level works", {
   st <- symmetrytest(local_models$asym)
   sm_strict <- summary(st, level = 0.01)
   expect_s3_class(sm_strict, "summary.kardl_symmetric")
 })
 
-#' @srrstats {G5.7} Tests chi-squared variant of the symmetry test summary.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("print and summary of kardl_symmetric (type Chisq) work", {
   st_chi <- symmetrytest(local_models$asym, type = "Chisq")
   expect_output(print(st_chi))
@@ -75,8 +94,10 @@ test_that("print and summary of kardl_symmetric (type Chisq) work", {
   expect_output(print(sm_chi), "Symmetry Test Summary")
 })
 
-#' @srrstats {G5.7} Confirms that short-run-only symmetry test results
-#' print correctly with the expected heading.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("print.kardl_symmetric handles short-run-only results", {
   kardl_reset()
   sasym_model <- kardl(
@@ -91,8 +112,11 @@ test_that("print.kardl_symmetric handles short-run-only results", {
   expect_output(print(sm_sr), "Symmetry Test Summary")
 })
 
-#' @srrstats {G5.3} Checks that `summary()` on a `pssf()` result returns
-#' a `kardl_test_summary` object containing critical values.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 test_that("summary.kardl_test dispatches correctly for pssf", {
   pf <- pssf(local_models$linear)
   sm <- summary(pf)
@@ -100,8 +124,11 @@ test_that("summary.kardl_test dispatches correctly for pssf", {
   expect_output(print(sm), "Critical Values")
 })
 
-#' @srrstats {G5.3} Checks that `summary()` on a `psst()` result returns
-#' a `kardl_test_summary` object containing critical values.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 test_that("summary.kardl_test dispatches correctly for psst", {
   pt <- psst(local_models$linear)
   sm <- summary(pt)
@@ -109,8 +136,11 @@ test_that("summary.kardl_test dispatches correctly for psst", {
   expect_output(print(sm), "Critical Values")
 })
 
-#' @srrstats {G5.3} Checks that `summary()` on a `narayan()` result returns
-#' a `kardl_test_summary` object containing critical values.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 test_that("summary.kardl_test dispatches correctly for narayan", {
   nr <- narayan(local_models$linear)
   sm <- summary(nr)
@@ -118,9 +148,14 @@ test_that("summary.kardl_test dispatches correctly for narayan", {
   expect_output(print(sm), "Critical Values")
 })
 
-#' @srrstats {G5.3} Checks print output headings and summary class for
-#' `kardl_mplier` objects.
-#' @srrstats {TS4.3} Confirms the horizon value is echoed in the print output.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+#' @srrstats {TS4.3} Return values should explicitly include all appropriate
+#'   units and/or time scales.
+#' Evidence: R/extract.R; R/multipliers.R; R/prepare.R.
 test_that("print and summary for kardl_mplier work", {
   mp <- mplier(local_models$asym, horizon = 10)
 
@@ -133,9 +168,14 @@ test_that("print and summary for kardl_mplier work", {
   expect_output(print(sm), "Horizon: 10")
 })
 
-#' @srrstats {G5.3} Checks print output and summary class for `kardl_boot`.
-#' @srrstats {G5.5} Bootstrap replications use the random residual resampling
-#' method; this test confirms that results are returned correctly.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+#' @srrstats {G5.5} Correctness tests should be run with a fixed random seed.
+#' Evidence: tests/testthat/test-multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("print and summary for kardl_boot work", {
   kardl_reset()
   asym_only <- kardl(DriversKilled ~ asymmetric(PetrolPrice), Seatbelts,
@@ -152,8 +192,9 @@ test_that("print and summary for kardl_boot work", {
   expect_output(print(sm), "Summary of Dynamic Multipliers")
 })
 
-#' @srrstats {TS5.0} Confirms that `plot.kardl_mplier()` runs without error
-#' for both default (all variables) and single-variable calls.
+#' @srrstats {TS5.0} Implement default plot methods for any implemented class
+#'   system.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
 test_that("plot.kardl_mplier runs without error", {
   mp <- mplier(local_models$asym, horizon = 5)
   expect_warning(
@@ -163,8 +204,11 @@ test_that("plot.kardl_mplier runs without error", {
   expect_no_error(plot(mp, variables = "PetrolPrice"))
 })
 
-#' @srrstats {G5.2a} Checks that requesting an unknown variable in `plot()`
-#' produces a warning rather than a silent failure.
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("plot.kardl_mplier warns for unknown variable", {
   mp <- mplier(local_models$asym, horizon = 5)
   expect_error(
@@ -173,8 +217,9 @@ test_that("plot.kardl_mplier warns for unknown variable", {
   )
 })
 
-#' @srrstats {TS5.5} Confirms that plot methods operate on computed model
-#' outputs without error.
+#' @srrstats {TS5.5} Provide options to determine whether plots of data with
+#'   missing values should generate continuous or broken lines.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
 test_that("plot on kardl_longrun runs without error", {
   # Note: class is "kardl_longrun", so plot.lm is dispatched
   # (not plot.kardl_long_run)

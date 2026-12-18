@@ -12,7 +12,8 @@ ecm(
   criterion = NULL,
   different_asym_lag = NULL,
   batch = NULL,
-  ...
+  ...,
+  selection_sample = "candidate"
 )
 }
 \arguments{
@@ -52,8 +53,16 @@ decomposition in both dynamics.
 }
 }
 
-A \strong{trend} term may be included to capture deterministic linear
-time trends by simply adding \code{trend} to the formula.
+A bare \code{trend} term generates the observation index \code{1, ..., n}
+as a deterministic linear time trend. If the data already contain a column
+named \code{trend}, this syntax raises an error rather than silently using
+that column. Use \code{deterministic(trend)} without a bare \code{trend}
+to include the supplied column as a fixed control; this does not activate
+the generated-trend flag used for automatic bounds-case selection.
+Rename the column to use it as a response or dynamic regressor, or to include
+it alongside a generated trend. Dot notation excludes the reserved name
+\code{trend}; include it explicitly via \code{deterministic(trend)} if
+needed.
 
 The formula also supports the use of \code{.} to represent all available
 regressors in the supplied data (excluding the dependent variable),
@@ -99,7 +108,8 @@ function will internally handle the construction of lagged and differenced
 variables as needed for ARDL and NARDL estimation.}
 
 \item{maxlag}{An integer specifying the maximum number of lags to be
-considered for the model. The default value is \code{4}. This
+considered for the model. The factory setting is \code{4L};
+\code{NULL} inherits the current setting. This
 parameter sets an upper limit on the lag length during the model
 estimation process.
 
@@ -124,12 +134,26 @@ dataset and the context of the analysis:
 \item For datasets with more observations or longer-term patterns, larger
 values (e.g., \code{maxlag = 8}) may be appropriate, though this increases
 computational time.
-}}
+}
+
+Grid search modes \code{"grid"} and \code{"grid_custom"} require
+\code{maxlag >= 2}. They enumerate lagged dependent differences from 1 to
+\code{maxlag - 1}, and regressor differences from 0 to \code{maxlag - 1}.
+A value of 1 gives an empty grid and is rejected explicitly. Use a numeric
+\code{mode} vector to specify the desired lags directly. These lag counts
+refer to differences in the conditional ECM, not the levels-ARDL orders.
+Function-valued criteria use \code{"quick"} or \code{"grid_custom"};
+the tabulated \code{"grid"} mode supports built-in criteria only.}
 
 \item{mode}{Specifies the mode of estimation and output control. This
 parameter determines how the function handles lag estimation and what
 kind of feedback or control is provided during the process. The
 available options are:
+Automatic modes require one non-missing character value without
+dimensions: \code{"quick"}, \code{"grid"} or \code{"grid_custom"}.
+Multiple names, unknown names, and character matrices/arrays are
+rejected before lag selection. Numeric fixed-lag orders are described
+below.
 
 \itemize{
 \item \strong{"quick"} (default):
@@ -180,8 +204,17 @@ or BIC). For more information on available criteria, see the
 \itemize{
 \item When using a numeric vector, ensure the order of lag values matches
 the variables in your formula.
-\item If using named vectors, double-check the variable names to avoid
-mismatches or unintended results.
+\item Fixed lag orders must be a nonempty, finite plain numeric vector with
+integer or double storage, no class and no matrix/array dimensions.
+Factors, dates, date-times, durations and \code{AsIs} objects are refused
+before arithmetic; class or unit information is not silently stripped.
+Supply ordinary numeric lag counts after checking their meaning. Existing
+whole-number and nonnegative requirements still apply.
+\item Named vectors must give each expected model component exactly once,
+with no missing, empty, duplicate or unknown names. Reordered valid names
+are supported. The error lists expected names, including the dependent
+variable and separate positive/negative short-run components. Fixed
+deterministic controls do not consume lag-vector entries.
 \item This mode bypasses the automatic lag optimization and assumes the
 user-defined lags are correct.
 }
@@ -214,7 +247,19 @@ Please visit the \code{\link{model_criterion}} function documentation
 for more details on using custom criteria.}
 
 \item{different_asym_lag}{A logical value indicating whether to allow
-different lag lengths for positive and negative decompositions.}
+different lag lengths for the positive and negative partial-sum
+decompositions of asymmetric regressors.
+\itemize{
+\item \code{TRUE} (default): positive and negative branches may
+receive different lag orders within the chosen search.
+\item \code{FALSE}: the same lag order is imposed on both branches.
+}
+When \code{different_asym_lag = TRUE} the short-run symmetry test
+(see \code{\link{symmetrytest}}) compares the cumulative sums of the
+two branches, which may contain unequal numbers of coefficients.
+Lag selection is performed on the same data that is subsequently
+used for the symmetry test; the reported test statistic does not
+account for this selection.}
 
 \item{batch}{A string specifying the batch processing configuration in the
 format "current_batch/total_batches". If a user utilize grid or
@@ -228,6 +273,13 @@ performed in a single batch.}
 \item{...}{Additional arguments that can be passed to the function. These
 arguments can be used to specify other settings or parameters that
 are not explicitly defined in the main arguments.}
+
+\item{selection_sample}{A fully named, per-call policy: \code{"candidate"}
+retains existing candidate-specific rows (default); \code{"common"}
+uses complete cases of the maximum-lag union of the automatic search.
+It is not a \code{kardl_set()} option. Common mode requires unweighted
+OLS without forwarded weights, offset, subset or na.action; numeric
+fixed-lag mode is not supported with this policy.}
 }
 \value{
 A list containing the results of the restricted ECM test, including:
@@ -260,113 +312,68 @@ representing the estimated ARDL or NARDL model.
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 
-The \code{ecm} function estimates a restricted Error Correction Model (ECM) based
-on the provided data and model specification. This function is designed to
-test for cointegration using the PSS t Bound test, which assesses the
-presence of a long-term equilibrium relationship between the dependent
-variable and the independent variables in the model.
+Fit a two-stage error-correction model: first regress lagged dependent
+levels on the long-run regressor levels, then include the resulting
+residual as \code{EcmRes} in the short-run difference regression.
+This estimator is distinct from the unrestricted conditional ECM fitted
+by \code{kardl()}. PSS bounds critical values are not validated here for
+its generated error-correction residual; use \code{kardl()} for the
+implemented F/t bounds sequence. The adjustment coefficient by itself
+does not establish cointegration or dynamic stability.
 }
-\section{Hypothesis testing}{
+\details{
+The optional \code{selection_sample} policy applies to the initial
+\code{kardl()} search only. It does not validate the separate two-stage
+error-correction estimator's bounds reference or provide structural
+inference.
+}
+\section{Methodological basis}{
 
-
-The null and alternative hypotheses for the restricted ECM test are as
-follows:
-
-\deqn{\mathbf{H_{0}:} \theta  =   0}
-\deqn{\mathbf{H_{1}:} \theta  \neq 0}
-
-The null hypothesis (\eqn{H_{0}}) states that there is no cointegration in
-the model, meaning that the long-run relationship between the variables is
-not significant. The alternative hypothesis (\eqn{H_{1}}) suggests that
-there is cointegration, indicating a significant long-term relationship
-between the variables.
-
-The test statistic is calculated as the t-statistic of the coefficient of
-the error correction term (\eqn{\theta}) in the ECM model. If the absolute
-value of the t-statistic exceeds the critical value from the PSS t Bound
-table, we reject the null hypothesis in favor of the alternative
-hypothesis, indicating that cointegration is present.
-
-The cases for the restricted ECM Bound test are defined as follows:
-
-\itemize{
-\item \code{case 1}: No constant, no trend.
-
-This case is used when the model does not include a constant term or a
-trend term. It is suitable for models where the variables are stationary
-and do not exhibit any long-term trends.
-
-The model is specified as follows:
-
-\deqn{
-\begin{aligned}
-\Delta y_t =  \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-\sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-\theta (y_{t-1}  - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-\end{aligned}
+Engle and Granger (1987) provide the cointegration/error-correction
+representation and two-step estimation background. Here the implementation
+first estimates the lagged-level regression and then uses its generated
+residual in a selected short-run equation, as described above. This
+reference does not supply PSS critical values for that generated residual
+or justify its ordinary regression t statistic as a cointegration test.
+The first-stage normalization differs from the unrestricted conditional
+ECM route documented in \code{\link{kardl}}.
 }
 
-\item \code{case 2}: Restricted constant, no trend.
+\section{Scope and assumptions}{
 
-This case is used when the model includes a constant term but no trend
-term. It is suitable for models where the variables exhibit a long-term
-relationship but do not have a trend component.
+The package fits one response conditional on multiple regressors through
+\code{stats::lm()}. It does not estimate a joint multivariate feedback
+system or impose instruments, exclusion/sign restrictions, or another
+structural shock identification design. Dynamic multipliers describe
+specified regressor changes conditional on that fitted equation. A policy
+rate change or positive/negative partial sum is not automatically an
+exogenous policy shock; see Nakamura and Steinsson (2018) for identification
+in macroeconomics.
 
-The model is specified as follows:
+The conditional ARDL/bounds framework requires suitable long-run forcing
+restrictions for the conditioning regressors, a justified deterministic
+case, relevant I(0)/I(1) orders excluding I(2), and adequate disturbance
+dynamics. Feedback/endogeneity can undermine the maintained conditional
+interpretation; adding lags does not itself verify those restrictions.
+Full lag dynamics determine stability. Information-criterion selection,
+non-rejection of a diagnostic, or a negative adjustment coefficient alone
+does not establish these conditions.
 
-\deqn{
-  \begin{aligned}
-  \Delta y_t &= \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-  \sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-  \theta (y_{t-1} - \alpha_0 - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-  \end{aligned}
-  }
+There is no automatic structural-break detection or time-varying coefficient
+estimation. A supplied level-shift dummy does not automatically account for
+slope or variance breaks. No high-dimensional regularization, distributed
+fitting, or heavy-tail-robust estimator/calibration is provided. Large lag
+searches can become costly as regressor counts and lag bounds grow;
+\code{batch} partitions a grid search without launching workers or combining
+partitions automatically. No large-data benchmark is claimed.
 
-\item \code{case 3}: Unrestricted constant, no trend.
-
-This case is used when the model includes an unrestricted constant term
-but no trend term. It is suitable for models where the variables exhibit
-a long-term relationship with a constant but do not have a trend
-component.
-
-The model is specified as follows:
-
-\deqn{
-  \begin{aligned}
-  \Delta y_t &= \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-  \sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-  \theta (y_{t-1} - \alpha_0 - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-  \end{aligned}
-    }
-
-\item \code{case 4}: Unrestricted Constant, restricted trend.
-
-This case is used when the model includes an unrestricted constant term
-and a restricted trend term. It is suitable for models where the variables
-exhibit a long-term relationship with a constant and a trend component.
-
-The model is specified as follows:
-
-\deqn{
-  \begin{aligned}
-  \Delta y_t &= \phi + \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-  \sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-  \theta (y_{t-1} - \pi (t-1) - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-  \end{aligned}
-   }
-
-\item \code{case 5}: Unrestricted constant, unrestricted trend.
-}
-
-The Error Correction Model (ECM) is specified as follows:
-
-\deqn{
-\begin{aligned}
-\Delta y_t &= \phi + \varphi t + \sum_{j=1}^{p} \gamma_j \Delta y_{t-j} +
-\sum_{i=1}^{k} \sum_{j=0}^{q_i} \beta_{ij} \Delta x_{i,t-j} +
-\theta (y_{t-1} - \sum_{i=1}^{k} \alpha_i x_{i,t-1} ) + e_t
-\end{aligned}
-}
+Finite-moment and distribution assumptions for the chosen inference still
+matter with outliers or heavy tails. Arbitrary covariance substitutions do
+not automatically recalibrate PSS/Narayan bounds or multiplier intervals.
+The implemented \code{\link{bootstrap}} uses independent centered residuals
+conditional on regressor paths and selected lags, assumes homoskedastic
+innovations, and does not account for lag selection or provide simultaneous
+bands, robust cointegration testing, or structural identification.
 }
 
 \section{Notation of reported coefficients}{
@@ -400,11 +407,12 @@ kardl_set(
 ecm_model_grid <- ecm(mode = "grid")
 ecm_model_grid
 
-# Checking the cointegration test results using Pesaran t test
-psst(ecm_model_grid)
+# Inspect the estimated two-stage adjustment coefficient
+coef(ecm_model_grid)["EcmRes"]
 
-# Getting the details of psst result
-summary(psst(ecm_model_grid))
+# For bounds inference, fit an unrestricted conditional ECM
+bounds_model <- kardl(mode = "grid_custom")
+summary(psst(bounds_model))
 
 # Using the grid_custom mode for faster execution without console output
 ecm_model <- ecm(
@@ -455,6 +463,14 @@ customizedNames <- ecm(DriversKilled ~ PetrolPrice + drivers +
   asym(PetrolPrice), Seatbelts)
 customizedNames
 
+}
+\references{
+Engle, R. F. and Granger, C. W. J. (1987). Co-integration and error
+correction: representation, estimation, and testing. Econometrica,
+55(2), 251--276. \doi{10.2307/1913236}.
+
+Nakamura, E. and Steinsson, J. (2018). Identification in macroeconomics.
+Journal of Economic Perspectives, 32(3), 59--86. \doi{10.1257/jep.32.3.59}.
 }
 \seealso{
 \code{\link{kardl}} \code{\link{pssf}} \code{\link{psst}}

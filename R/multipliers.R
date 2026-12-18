@@ -12,8 +12,13 @@
 #' @param kardl_model An object of class \code{kardl_lm} or
 #'   \code{kardl_longrun}, representing a fitted KARDL model or its
 #'   long-run representation.
-#' @param horizon Integer. Number of periods ahead for which dynamic multipliers
-#'        are computed.
+#' @param horizon Non-negative integer. Last response period to compute;
+#'        output includes periods \code{0:horizon} (\code{horizon + 1} rows).
+#'        The default is \code{80} observation periods, retained for
+#'        compatibility.
+#'        It is a fixed computational window, not a convergence criterion.
+#'        Choose an explicit horizon for the data frequency and question, and
+#'        extend it to assess convergence for persistent fitted dynamics.
 #' @param min_prob Numeric. Minimum p-value threshold for including coefficients
 #'        in the calculation. Coefficients with p-values above this threshold
 #'        will be set to zero. Default is \code{0} (no threshold). This
@@ -29,11 +34,29 @@
 #'   \item \strong{mpsi}: Matrix of cumulative dynamic multipliers.
 #'   \item \strong{omega}: Vector of omega coefficients (persistence structure).
 #'   \item \strong{lambda}: Matrix of short-run dynamic coefficients.
-#'   \item \strong{horizon}: Forecast horizon used.
+#'   \item \strong{horizon}: Last response period computed.
 #'   \item \strong{vars}: Extracted model variable structure.
 #' }
 #'
 #' @details
+#' For a two-stage \code{ecm()} fit, the error-correction residual is expanded
+#' using the stored first-stage regression and the fitted adjustment
+#' coefficient. The resulting paths describe that fitted two-stage ECM;
+#' \code{min_prob} must be zero for these objects. The negative-component
+#' path reports the response to a unit decrease; \code{_dif} is the positive
+#' path plus this signed negative path. No interval inference is performed
+#' by \code{mplier()}.
+#'
+#' Horizon length depends on persistence as well as lag order. For the stable
+#' model \eqn{y_t = \phi y_{t-1} + (1-\phi)x_t + u_t}, a permanent unit
+#' increase in \eqn{x} from period zero has response
+#' \eqn{m_h = 1-\phi^{h+1}} and long-run limit one. At \eqn{\phi=0.99},
+#' about 44.3 percent of the adjustment remains at period 80; at
+#' \eqn{\phi=0.5} the remaining gap is negligible. Thus even a first-order
+#' model can require a long horizon. A longer horizon cannot make unstable
+#' dynamics converge. Periods follow the observation frequency: 12 periods
+#' are one year for monthly observations and three years for quarterly data.
+#'
 #' The asymmetry structure is determined internally:
 #' \itemize{
 #'   \item Variables in \code{extracted_info$asym_short_vars} are treated as
@@ -68,49 +91,76 @@
 #' threshold for including coefficients in the calculation, providing
 #' flexibility in focusing on statistically significant effects.
 #'
-#' The function constructs dynamic multipliers based on the recursive
-#' relationship:
+#' For each component, let \eqn{g_h} be the level response to a one-period
+#' unit change in that component, holding the conditioning paths fixed.
+#' The level-form distributed-lag coefficients \eqn{\lambda_h} and
+#'  autoregressive coefficients \eqn{\omega_j} give
+#' \deqn{g_h = \lambda_h + \sum_{j=1}^{\min(h,p_y)} \omega_j g_{h-j},
+#' \qquad M_h = \sum_{s=0}^{h} g_s.}
+#' Here \eqn{p_y} is the number of level-form dependent lags,
+#' \eqn{\lambda_h=0} beyond the distributed-lag order, and the autoregressive
+#' sum is empty at \eqn{h=0}. The implementation first computes \eqn{g_h},
+#' then cumulatively sums it to obtain the permanent-unit-change response
+#' \eqn{M_h}. This distinguishes the impulse recursion from the cumulative
+#' path returned to users.
 #'
-#' \deqn{
-#' \psi_{h}^{+} = \sum_{i=0}^{h} \frac{\partial y_{t+i}}{\partial x_{t}^{+}},
-#' \quad
-#' \psi_{h}^{-} = \sum_{i=0}^{h} \frac{\partial y_{t+i}}{\partial x_{t}^{-}}
-#' }
+#' For asymmetric regressors, the positive path is \eqn{M_h^+}; the displayed
+#' negative path is \eqn{-M_h^-}, the response to a unit decrease. The
+#' \code{_dif} path equals \eqn{M_h^+-M_h^-}. Stable unfiltered dynamics and
+#' a well-defined normalization are needed for the derivative paths to
+#' converge to their corresponding long-run slopes. Coefficient filtering
+#' through \code{min_prob} changes the fitted polynomial and is not justified
+#' by the cited theory as a general inference procedure.
 #'
-#' where \eqn{\psi_h^{+}} and \eqn{\psi_h^{-}} represent cumulative responses to
-#' positive and negative shocks.
+#' @section Conditional paths and identification:
+#' These paths propagate a specified regressor change through the fitted
+#' equation, holding the other conditioning paths fixed. They are not identified
+#' structural shock responses by default. A policy-rate regressor or its signed
+#' partial sums do not supply an exogenous monetary-policy shock. A causal
+#' interpretation requires a separate defended identification design; the
+#' package does not provide an instrumental-variable or jointly identified
+#' structural system. See the scope section of \code{\link{kardl}}.
 #'
-#' The recursion is defined as:
-#'
-#' \deqn{
-#' \psi_h = \lambda_h + \sum_{j=1}^{p} \omega_j \psi_{h-j}
-#' }
-#'
-#' where \eqn{\lambda_h} captures short-run effects and \eqn{\omega_j} reflects
-#' persistence through lagged dependent variables.
-#'
-#' When asymmetry is present, positive and negative shocks are propagated
-#' separately. Otherwise, the same dynamic path is used.
-#'
+#' @section Methodological basis:
+#' Shin, Yu, and Greenwood-Nimmo (2014) develop asymmetric dynamic multipliers
+#' and their long-run limits in the NARDL framework. The recursion and sign
+#' convention above explain how this function represents those quantities.
+#' The two-stage \code{ecm()} extension expands its stored generated residual;
+#' it returns paths for that fitted equation and does not transfer unrestricted
+#' bounds distributions or bootstrap coverage to it.
+#' @references
+#' Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+#' cointegration and dynamic multipliers in a nonlinear ARDL framework.
+#' In R. C. Sickles and W. C. Horrace (eds.), \emph{Festschrift in Honor of
+#' Peter Schmidt: Econometric Methods and Applications}, pp. 281--314.
+#' Springer. \doi{10.1007/978-1-4899-8008-3_9}.
 #' @seealso \code{\link{bootstrap}}
 #'
 #' @import stats msm
 #'
-#' @srrstats {G1.3} Statistical terms such as "dynamic multipliers" are clearly
-#'           defined and used consistently throughout the documentation and
-#'           examples.
-#' @srrstats {G2.0} The function validates that `kardl_model` is of class
-#'           `kardl_lm` before extracting lag and coefficient information.
-#' @srrstats {G3.1a} Documentation describes the recursive formula used to
-#'           compute cumulative multipliers and the role of the `omega`
-#'           persistence structure.
-#' @srrstats {TS4.2} The return value documents the `mpsi`, `omega`, `lambda`,
-#'           `horizon`, and `vars` components with their meanings.
-#' @srrstats {TS4.3} Dynamic multiplier outputs include the horizon index so
-#'           that multiplier paths can be interpreted over modelled time steps.
-#' @srrstats {TS5.0} A `plot` method is implemented for `kardl_mplier` objects.
-#' @srrstats {TS5.7} The plot method displays the computed response path from
-#'           the fitted model over the selected horizon.
+#' @srrstats {G1.3} All statistical terminology should be clarified and
+#'   unambiguously defined.
+#' Evidence: R/; man/; vignettes/intro.Rmd.
+#' @srrstats {G2.0} Implement assertions on lengths of inputs, particularly
+#'   through asserting that inputs expected to be single- or multi-valued are
+#'   indeed so.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G3.1a} The ability to use arbitrarily specified covariance methods
+#'   should be documented (typically in examples or vignettes).
+#' Evidence: R/longrun.R; R/tests.R; R/multipliers.R.
+#' @srrstats {TS4.2} Results use documented kardl_lm, kardl_longrun,
+#'   kardl_mplier, kardl_boot and test classes with extraction methods.
+#'   Returning the input data class is not required for the chosen alternative.
+#' Evidence: R/extract.R; R/kardl.R; R/longrun.R; R/multipliers.R;
+#'   tests/testthat/test-extract.R.
+#' @srrstats {TS4.3} Return values should explicitly include all appropriate
+#'   units and/or time scales.
+#' Evidence: R/extract.R; R/multipliers.R; R/prepare.R.
+#' @srrstats {TS5.0} Implement default plot methods for any implemented class
+#'   system.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+
 #' @export
 #'
 #' @examples
@@ -223,231 +273,146 @@ mplier.kardl_longrun <- function(kardl_model, horizon = 80, min_prob = 0, ...) {
 #' @method mplier kardl_lm
 
 mplier.kardl_lm <- function(kardl_model, horizon = 80, min_prob = 0, ...) {
-  var_names <- names(coefficients(kardl_model))
-  proper_lag <- kardl_model$lag_info$opt_lag
-  h <- horizon + 1
+  if (length(horizon) != 1L || !is.numeric(horizon) ||
+        !is.finite(horizon) || horizon < 0 || horizon != floor(horizon)) {
+    stop("'horizon' must be a single non-negative integer.", call. = FALSE)
+  }
+  if (length(min_prob) != 1L || !is.numeric(min_prob) ||
+        !is.finite(min_prob) || min_prob < 0 || min_prob > 1) {
+    stop("'min_prob' must be a single number between 0 and 1.", call. = FALSE)
+  }
   vars <- kardl_model$extracted_info
-
+  lags <- kardl_model$lag_info$opt_lag
+  params <- stats::coef(kardl_model)
   depvar <- replace_lag_var(
     .kardl_settings_env$long_coef,
-    vars$dependent_var,
-    1
-  )
-  a_index <- which(var_names == depvar)
-
-  gamma_lags <- proper_lag[[vars$dependent_var]]
-  gamma_index <- which(
-    var_names %in%
-      unlist(lapply(1:gamma_lags, function(i) {
-        replace_lag_var(.kardl_settings_env$short_coef, vars$dependent_var, i)
-      }))
+    vars$dependent_var, 1
   )
 
-  model_params <- kardl_model$coefficients
-
-  if (min_prob > 0) {
-    temp_model <- summary(kardl_model)$coefficients
-    for (v in seq_len(nrow(temp_model))) {
-      if (temp_model[v, 4] > min_prob) {
-        model_params[v] <- 0
-      }
+  if (identical(kardl_model$est_info$type, "ecm")) {
+    if (min_prob != 0) {
+      stop(
+        "For ecm() models, use min_prob = 0; coefficient filtering is not ",
+        "supported.",
+        call. = FALSE
+      )
     }
-  }
-
-  gamma_ <- model_params[gamma_index]
-  p <- length(gamma_index)
-
-  omega_ <- numeric(p + 1)
-  omega_[1] <- 1 + model_params[a_index] + gamma_[1]
-  if (p >= 2) {
-    for (i in 2:p) {
-      omega_[i] <- gamma_[i] - gamma_[i - 1]
+    stage <- kardl_model$ecm$ecm_l
+    if (is.null(stage) || !"EcmRes" %in% names(params)) {
+      stop(
+        "The ECM object lacks its first-stage fit or adjustment coefficient.",
+        call. = FALSE
+      )
     }
-  }
-  omega_[p + 1] <- -gamma_[p]
-
-  col_num <- length(vars$independent_vars)
-
-  col_name <- col_name_f <- c()
-  for (x in vars$independent_vars) {
-    pos_name <- paste0(
-      .kardl_settings_env$asym_prefix[1],
-      x,
-      .kardl_settings_env$asym_suffix[1]
+    level_names <- replace_lag_var(
+      .kardl_settings_env$long_coef,
+      vars$long_run_vars[-1], 1
     )
-    neg_name <- paste0(
-      .kardl_settings_env$asym_prefix[2],
-      x,
-      .kardl_settings_env$asym_suffix[2]
+    # EcmRes = y[t-1] - intercept - sum(b[i] * x[i,t-1]).
+    adjustment <- params[["EcmRes"]]
+    params <- params[names(params) != "EcmRes"]
+    params[depvar] <- adjustment
+    params[level_names] <- -adjustment * stats::coef(stage)[level_names]
+  } else if (min_prob > 0) {
+    tab <- summary(kardl_model)$coefficients
+    excluded <- rownames(tab)[!is.na(tab[, 4]) & tab[, 4] > min_prob]
+    params[excluded] <- 0
+  }
+  if (!depvar %in% names(params) || any(!is.finite(params))) {
+    stop(
+      "Multipliers require finite, identifiable coefficients and a ",
+      "lagged-level adjustment term.",
+      call. = FALSE
     )
-    diff_name <- paste0(x, "_dif")
-    col_name_f <- c(col_name_f, pos_name, neg_name, diff_name)
-    col_name <- c(col_name, pos_name, neg_name)
+  }
+  # Match each lag by name, preserving zero gaps and the zero-lag case.
+  p <- as.integer(lags[[vars$dependent_var]])
+  lag_names <- function(x, indices) {
+    vapply(indices, function(j) {
+      replace_lag_var(.kardl_settings_env$short_coef, x, j)
+    }, character(1), USE.NAMES = FALSE)
+  }
+  gamma_names <- lag_names(vars$dependent_var, seq_len(p))
+  gamma <- numeric(length(gamma_names))
+  present <- gamma_names %in% names(params)
+  gamma[present] <- unname(params[gamma_names[present]])
+  omega <- c(1 + unname(params[depvar]), rep(0, p))
+  if (p > 0L) {
+    omega[seq_len(p)] <- omega[seq_len(p)] + gamma
+    omega[seq_len(p) + 1L] <- omega[seq_len(p) + 1L] - gamma
   }
 
-  short_run_coefs <- matrix(0, nrow = h, ncol = col_num * 2)
-  lambda_mtx <- matrix(0, nrow = h, ncol = col_num * 2)
-  mpsi_mtx <- matrix(0, nrow = h, ncol = col_num * 2)
-  colnames(short_run_coefs) <- colnames(lambda_mtx) <-
-    colnames(mpsi_mtx) <- col_name
-
-  for (v in seq_len(col_num)) {
+  # Keep the entire distributed-lag polynomial even for a short requested
+  # horizon.
+  n_poly <- max(2L, horizon + 1L, max(lags) + 2L)
+  n_vars <- length(vars$independent_vars)
+  path_names <- unlist(lapply(vars$independent_vars, function(x) {
+    paste0(
+      .kardl_settings_env$asym_prefix, x,
+      .kardl_settings_env$asym_suffix
+    )
+  }), use.names = FALSE)
+  lambda <- matrix(0,
+    nrow = n_poly, ncol = 2L * n_vars,
+    dimnames = list(NULL, path_names)
+  )
+  for (v in seq_len(n_vars)) {
     x <- vars$independent_vars[v]
-
-    pos_name <- paste0(
-      .kardl_settings_env$asym_prefix[1],
-      x,
-      .kardl_settings_env$asym_suffix[1]
-    )
-    neg_name <- paste0(
-      .kardl_settings_env$asym_prefix[2],
-      x,
-      .kardl_settings_env$asym_suffix[2]
-    )
-
-    # decide short-run / long-run asymmetry
-    sr_asym <- x %in% vars$asym_short_vars
-    lr_asym <- x %in% vars$asym_long_vars
-
-    ## names used in long-run part
-    lr_pos <- if (lr_asym) {
-      pos_name
-    } else {
-      x
-    }
-    lr_neg <- if (lr_asym) {
-      neg_name
-    } else {
-      x
-    }
-
-    ## names used in short-run part
-    sr_pos <- if (sr_asym) {
-      pos_name
-    } else {
-      x
-    }
-    sr_neg <- if (sr_asym) {
-      neg_name
-    } else {
-      x
-    }
-
-    ## long-run coefficient indices
-    mtx_index_pos <- which(
-      var_names == replace_lag_var(.kardl_settings_env$long_coef, lr_pos, 1)
-    )
-    mtx_index_neg <- which(
-      var_names == replace_lag_var(.kardl_settings_env$long_coef, lr_neg, 1)
-    )
-
-    ## short-run lag indices
-    mtx_beta_index_p <- which(
-      var_names %in%
-        unlist(lapply(0:proper_lag[[sr_pos]], function(i) {
-          replace_lag_var(.kardl_settings_env$short_coef, sr_pos, i)
-        }))
-    )
-    mtx_beta_index_n <- which(
-      var_names %in%
-        unlist(lapply(0:proper_lag[[sr_neg]], function(i) {
-          replace_lag_var(.kardl_settings_env$short_coef, sr_neg, i)
-        }))
-    )
-
-    mtx_beta_pos <- model_params[mtx_beta_index_p]
-    mtx_beta_neg <- model_params[mtx_beta_index_n]
-
-    temp_col_no <- (v - 1) * 2 + 1
-
-    short_run_coefs[seq_along(mtx_beta_pos), temp_col_no] <- mtx_beta_pos
-    short_run_coefs[seq_along(mtx_beta_neg), temp_col_no + 1] <- mtx_beta_neg
-
-    lambda_mtx[1, temp_col_no] <- short_run_coefs[1, temp_col_no]
-    lambda_mtx[1, temp_col_no + 1] <- short_run_coefs[1, temp_col_no + 1]
-
-    lambda_mtx[2, temp_col_no] <-
-      model_params[mtx_index_pos] -
-      short_run_coefs[1, temp_col_no] +
-      short_run_coefs[2, temp_col_no]
-
-    lambda_mtx[2, temp_col_no + 1] <-
-      model_params[mtx_index_neg] -
-      short_run_coefs[1, temp_col_no + 1] +
-      short_run_coefs[2, temp_col_no + 1]
-
-    my_beta_lags_p <- proper_lag[[sr_pos]]
-    if (my_beta_lags_p > 1) {
-      for (i in 2:length(mtx_beta_pos)) {
-        lambda_mtx[i + 1, temp_col_no] <- short_run_coefs[i + 1, temp_col_no] -
-          short_run_coefs[i, temp_col_no]
+    components <- path_names[(2L * v - 1L):(2L * v)]
+    for (side in 1:2) {
+      sr <- if (x %in% vars$asym_short_vars) components[side] else x
+      lr <- if (x %in% vars$asym_long_vars) components[side] else x
+      q <- as.integer(lags[[sr]])
+      beta_names <- lag_names(sr, 0:q)
+      level_name <- replace_lag_var(.kardl_settings_env$long_coef, lr, 1)
+      if (!level_name %in% names(params)) {
+        stop(
+          "The fitted model is missing a required level coefficient.",
+          call. = FALSE
+        )
       }
-    }
-    if (my_beta_lags_p > 0) {
-      lambda_mtx[my_beta_lags_p + 2, temp_col_no] <-
-        -short_run_coefs[my_beta_lags_p + 1, temp_col_no]
-    }
-
-    ## if short-run is linear, copy lambda from POS to NEG
-    if (!sr_asym) {
-      lambda_mtx[, temp_col_no + 1] <- lambda_mtx[, temp_col_no]
-    } else {
-      my_beta_lags_n <- proper_lag[[sr_neg]]
-      if (my_beta_lags_n > 1) {
-        for (i in 2:length(mtx_beta_neg)) {
-          lambda_mtx[i + 1, temp_col_no + 1] <-
-            short_run_coefs[i + 1, temp_col_no + 1] -
-            short_run_coefs[i, temp_col_no + 1]
-        }
-      }
-      if (my_beta_lags_n > 0) {
-        lambda_mtx[my_beta_lags_n + 2, temp_col_no + 1] <-
-          -short_run_coefs[my_beta_lags_n + 1, temp_col_no + 1]
-      }
-    }
-
-    ## if long-run is linear, force same long-run effect in lambda[2]
-    if (!lr_asym) {
-      lambda_mtx[2, temp_col_no + 1] <- lambda_mtx[2, temp_col_no]
+      beta <- numeric(length(beta_names))
+      present <- beta_names %in% names(params)
+      beta[present] <- unname(params[beta_names[present]])
+      col <- 2L * v - 2L + side
+      lambda[seq_along(beta), col] <- beta
+      lambda[seq_along(beta) + 1L, col] <-
+        lambda[seq_along(beta) + 1L, col] - beta
+      lambda[2L, col] <- lambda[2L, col] + params[[level_name]]
     }
   }
 
-  mpsi_mtx[1, ] <- lambda_mtx[1, ]
-  p2 <- p + 1
-
-  for (v in 2:h) {
-    n_say <- ifelse(v > p2, p2, v - 1)
-    g_say <- ifelse(v - p2 <= 0, 1, v - p2)
-    n_omega <- omega_[1:n_say]
-    mpsi_mtx[v, ] <- lambda_mtx[v, ] + n_omega %*% mpsi_mtx[(v - 1):g_say, ]
+  impulse <- matrix(0, nrow = horizon + 1L, ncol = ncol(lambda))
+  for (h in 0:horizon) {
+    impulse[h + 1L, ] <- lambda[h + 1L, ]
+    if (h > 0L) {
+      j <- seq_len(min(h, length(omega)))
+      impulse[h + 1L, ] <- impulse[h + 1L, ] +
+        as.vector(omega[j] %*% impulse[h + 1L - j, , drop = FALSE])
+    }
+  }
+  cumulative <- apply(impulse, 2, cumsum)
+  dim(cumulative) <- dim(impulse)
+  mpsi <- matrix(0, nrow = horizon + 1L, ncol = 1L + 3L * n_vars)
+  mpsi[, 1L] <- 0:horizon
+  output_names <- "h"
+  for (v in seq_len(n_vars)) {
+    pos <- cumulative[, 2L * v - 1L]
+    neg <- cumulative[, 2L * v]
+    mpsi[, (3L * v - 1L):(3L * v + 1L)] <- cbind(pos, -neg, pos - neg)
+    output_names <- c(
+      output_names, path_names[(2L * v - 1L):(2L * v)],
+      paste0(vars$independent_vars[v], "_dif")
+    )
   }
 
-  mpsi_mtx2 <- apply(mpsi_mtx, 2, cumsum)
-
-  mpsi <- matrix(0, nrow = h, ncol = col_num * 3)
-  for (v in seq_len(col_num)) {
-    col_no_2 <- v * 2 - 1
-    col_no_3 <- v * 3 - 2
-    mpsi[, col_no_3] <- mpsi_mtx2[, col_no_2]
-    mpsi[, col_no_3 + 1] <- -mpsi_mtx2[, col_no_2 + 1]
-    mpsi[, col_no_3 + 2] <- mpsi_mtx2[, col_no_2] - mpsi_mtx2[, col_no_2 + 1]
-  }
-
-  mpsi <- cbind(0:horizon, mpsi)
-  colnames(mpsi) <- c("h", col_name_f)
-
-  structure(
-    list(
-      call = match.call(),
-      mpsi = mpsi,
-      omega = omega_,
-      lambda = lambda_mtx,
-      horizon = horizon,
-      vars = vars
-    ),
-    class = "kardl_mplier"
-  )
+  colnames(mpsi) <- output_names
+  structure(list(
+    call = match.call(), mpsi = mpsi, omega = omega,
+    lambda = lambda, horizon = horizon, vars = vars
+  ), class = "kardl_mplier")
 }
+
 
 #' Bootstrap Confidence Intervals for Dynamic Multipliers
 #' @description
@@ -463,22 +428,21 @@ mplier.kardl_lm <- function(kardl_model, horizon = 80, min_prob = 0, ...) {
 #'   produced by the \code{\link{kardl}} or \code{\link{kardl_longrun}}
 #'   functions. This object provides the model information used to
 #'   compute the dynamic multipliers.
-#' @param horizon An integer specifying the horizon over which dynamic
-#'        multipliers will be computed. The horizon defines the time frame for
-#'        the analysis (e.g., 40 periods).
+#' @param horizon Non-negative integer. Last response period to compute;
+#'        includes periods \code{0:horizon}. Default is \code{80} observation
+#'        periods, matching \code{\link{mplier}}. This fixed window does not
+#'        guarantee convergence; choose it for the data frequency and question,
+#'        and extend it when assessing persistent dynamics.
 #' @param replications An integer indicating the number of bootstrap
-#'        replications to perform. Higher values increase accuracy but also
-#'        computational time. Default is \code{100}.
-#' @param level A numeric value specifying the confidence level for the
-#'        intervals (e.g., 95 for 95% confidence). Default is \code{90}.
-#' @param min_prob A numeric value specifying the minimum p-value threshold for
-#'        including coefficients in the bootstrap. Coefficients with p-values
-#'        above this threshold will be set to zero in the bootstrap samples.
-#'        Default is \code{0} (no threshold). This parameter allows users to
-#'        control the inclusion of coefficients in the bootstrap process based
-#'        on their statistical significance. Setting a threshold can help focus
-#'        the analysis on more relevant variables, but it may also exclude
-#'        potentially important effects if set too stringently.
+#'        replications to perform. Higher values reduce resampling Monte Carlo
+#'        error and increase computational time; nominal coverage is not
+#'        guaranteed. Must be at least 2. Default is \code{100}, retained
+#'        for compatibility; use at least 1,000 for reported interval inference.
+#' @param level A numeric value specifying the nominal confidence level for the
+#'        intervals, in percent (95 means 95 percent, not 0.95). Must be
+#'        strictly between 0 and 100. Default is \code{95}.
+#' @param min_prob Must be \code{0}. Coefficient filtering is unsupported for
+#'        bootstrap inference; use the unfiltered fitted specification.
 #' @param seed An optional integer to set the random seed for reproducibility
 #'        of the bootstrap results. If not provided, the bootstrap will use
 #'        the current random state.
@@ -497,30 +461,131 @@ mplier.kardl_lm <- function(kardl_model, horizon = 80, min_prob = 0, ...) {
 #' \item \strong{vars}: A list of variable information extracted from the
 #'       model, including dependent variable, independent variables,
 #'       asymmetric variables, and deterministic terms.
-#' \item \strong{replications}: The number of bootstrap replications performed.
+#' \item \strong{replications}: Requested replication count; see
+#'       \code{bootstrap_info} for the number actually performed.
 #' \item \strong{type}: A character string indicating the type of analysis,
 #'       in this case "bootstrap".
+#' \item \strong{draws}: Array (period, asymmetric variable, replication)
+#'       containing the resampled signed multiplier differences.
+#' \item \strong{bootstrap_info}: Resampling/interval method, targets, seed,
+#'       elapsed seconds, sample rows, and successful/failed replication counts.
 #' }
 #'
 #' @details
 #'
-#' The \code{mpsi} component of the output contains the dynamic multiplier
-#' estimates along with their upper and lower confidence intervals. These
-#' values are provided for each variable and at each time horizon.
+#' Bootstrap intervals currently require an unrestricted model fitted with
+#' \code{kardl()}; two-stage \code{ecm()} fits are not supported. Point
+#' multipliers for two-stage ECMs remain available through \code{mplier()}.
 #'
-#' @srrstats {G5.5} Tests involving random resampling in the bootstrap set a
-#'           random seed before the replication loop.
-#' @srrstats {G5.6} Parameter-recovery properties of the bootstrap are assessed
-#'           through deterministic examples in the test suite.
-#' @srrstats {G3.1} Bootstrap standard errors for dynamic multipliers are
-#'           derived from the covariance structure of the fitted model's
-#'           residuals.
-#' @srrstats {TS4.2} The bootstrap return value documents the `mpsi`, `level`,
-#'           `horizon`, `vars`, and `replications` components.
-#' @srrstats {G5.9} The documentation includes examples demonstrating the use
-#'           of the bootstrap function, including how to specify the number of
-#'           replications and how to interpret the output.
+#' The target for each regressor asymmetric in either run is its \code{_dif}
+#' path: positive-unit response plus signed negative-unit response.
+#' Equivalently,
+#' this is the positive multiplier derivative minus the negative-component
+#' derivative. Intervals are for this signed difference, not for each path,
+#' an absolute difference, a long-run ratio, or a cointegration statistic.
 #'
+#' The recursive residual bootstrap centers the fitted OLS residuals and samples
+#' them independently with replacement. Each simulation starts from the observed
+#' pre-sample dependent levels and propagates the fitted difference equation.
+#' Regressor/partial-sum paths, intercept (if present), trend, deterministic
+#' controls, estimation sample, and selected lag structure are held fixed.
+#' Dependent levels and lagged differences are rebuilt recursively; OLS then
+#' refits the same design specification, without repeating lag selection.
+#' Pointwise percentile limits use \code{stats::quantile(type = 7)} at the
+#' two tail probabilities implied by \code{level}.
+#'
+#' A bounds rejection does not rule out degenerate level relationships; see
+#' the corresponding section of \code{\link{pssf}}. These multiplier intervals
+#' do not supply the extra regressor-level test or bootstrap critical values
+#' for cointegration, and cannot identify a missing long-run relation.
+#'
+#' This conditional model-based procedure presumes suitable exogenous
+#' conditioning regressors and independently distributed, homoskedastic
+#' innovations. It does not supply a simultaneous band, account for
+#' lag-selection
+#' uncertainty, or provide heteroskedasticity-robust bootstrap cointegration
+#' testing. General residual/percentile bootstrap principles are described by
+#' Davison and Hinkley (1997); that reference is not a proof of coverage for
+#' every NARDL or near-unit-root specification.
+#'
+#' Only finite, full-rank, unweighted OLS fits without offsets and with a
+#' contiguous estimation sample and complete initial dependent observations
+#' are supported. A failed/non-finite replication aborts with its index;
+#' failed draws are not discarded or retried. Purely symmetric models return
+#' point paths without resampling/intervals (successful count zero).
+#'
+#' @section Recorded coverage limitation:
+#' A two-seed experiment uses 250 outer samples per seed/sample-size/truth
+#' group, effective n = 80/200 and symmetric/asymmetric truths fitted with full
+#' asymmetry, an intercept and fixed difference lags (1,0,0). For each fit,
+#' 500 draws construct nominal 95 percent pointwise intervals at horizons 0:24.
+#' At horizon 24, coverage ranges across seeds and truths from 80.0 to 85.2
+#' percent at n = 80 and 86.8 to 88.8 percent at n = 200. For example,
+#' 80.0 percent has an unadjusted 95 percent Wilson Monte Carlo interval of
+#' 74.6 to 84.5 percent. The all-25 intersection is 58.0 to 80.0 percent,
+#' a descriptive frequency rather than a simultaneous confidence level.
+#' Paired stresses retain the original shocks, fixed lags and bootstrap
+#' settings.
+#' A midpoint doubling of response-innovation standard deviation gives
+#' horizon-24
+#' coverage of 78.4 to 85.2 percent at n = 80 and 86.8 to 88.0 at n = 200.
+#' With constant variance and slower adjustment (-0.05 instead of -0.2),
+#' coverage is 62.4 to 68.0 percent and 61.2 to 80.8 percent, respectively.
+#' Long-run and impact slopes stay fixed; the transient target is recomputed
+#' using (1 + adjustment)^h. Every earlier baseline record reproduces exactly.
+#' The slower-adjustment comparison retains all 641 unstable bootstrap refits
+#' among two million refits; no unstable draw is discarded or retried.
+#' Sixteen selected installed full-array comparisons and complete independent
+#' summary checks support each paired study, not a second complete refit replay.
+#' These are bounded stress results, not a general persistence/variance effect,
+#' nominal-coverage guarantee, simultaneous band or robust correction.
+#'
+#' More replications reduce resampling Monte Carlo error; they do not establish
+#' nominal coverage. This records undercoverage in the recorded Gaussian
+#' families,
+#' not a universal failure rate, calibrated correction or empirical coverage.
+#' Worked examples retain 1,000 draws. The installed validation note describes
+#' the design and evidence limits; locate it with
+#' \code{system.file("VALIDATION.md", package = "kardl")}.
+#'
+#' @section Methodological basis:
+#' Shin, Yu, and Greenwood-Nimmo (2014) define the underlying asymmetric
+#' multiplier quantities. Davison and Hinkley (1997) supply general
+#' model-based residual resampling and percentile-interval principles. The
+#' algorithm and scope above describe this package's specific implementation;
+#' neither citation is a claim of validated coverage for every specification.
+#'
+#' @references
+#' Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+#' cointegration and dynamic multipliers in a nonlinear ARDL framework.
+#' In R. C. Sickles and W. C. Horrace (eds.), \emph{Festschrift in Honor of
+#' Peter Schmidt: Econometric Methods and Applications}, pp. 281--314.
+#' Springer. \doi{10.1007/978-1-4899-8008-3_9}.
+#'
+#' Davison, A. C. and Hinkley, D. V. (1997).
+#' \emph{Bootstrap Methods and their Application}. Cambridge University Press.
+#' \doi{10.1017/CBO9780511802843}.
+#' @srrstats {G5.5} Correctness tests should be run with a fixed random seed.
+#' Evidence: tests/testthat/test-multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.6} Parameter recovery tests should test that the implementation
+#'   produces expected results given data with known properties.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
+#' @srrstats {G3.1} Statistical software which relies on covariance calculations
+#'   should enable users to choose between different algorithms for calculating
+#'   covariances, and should not rely solely on covariances from the stats::cov
+#'   function.
+#' Evidence: R/longrun.R; R/tests.R; R/multipliers.R.
+#' @srrstats {TS4.2} Results use documented kardl_lm, kardl_longrun,
+#'   kardl_mplier, kardl_boot and test classes with extraction methods.
+#'   Returning the input data class is not required for the chosen alternative.
+#' Evidence: R/extract.R; R/kardl.R; R/longrun.R; R/multipliers.R;
+#'   tests/testthat/test-extract.R.
+#' @srrstats {G5.9} A machine-epsilon relative perturbation check compares one
+#'   fixed Seatbelts specification and its bootstrap output. No global
+#'   robustness guarantee is inferred.
+#' Evidence: tests/testthat/test-multipliers.R.
 #' @import ggplot2
 #' @export
 #'
@@ -536,7 +601,8 @@ mplier.kardl_lm <- function(kardl_model, horizon = 80, min_prob = 0, ...) {
 #'   mode = c(1, 2, 3, 0)
 #' )
 #'
-#' # Perform bootstrap with specific variables for plotting.
+#' # API smoke example only: five draws are not enough for interval inference.
+#' # Use at least 1,000 replications for reported results.
 #' boot <- bootstrap(kardl_model,
 #'   horizon = 40, level = 95, min_prob = 0,
 #'   replications = 5, seed = 123L
@@ -571,6 +637,7 @@ mplier.kardl_lm <- function(kardl_model, horizon = 80, min_prob = 0, ...) {
 #' @examplesIf requireNamespace("magrittr", quietly = TRUE)
 #' library(magrittr)
 #'
+#' # API smoke example only; increase replications for interval inference.
 #' Seatbelts %>%
 #'   kardl(DriversKilled ~ drivers + asym(PetrolPrice) + trend,
 #'     maxlag = 2,
@@ -639,6 +706,91 @@ bootstrap.kardl_longrun <- function(
 }
 
 
+# Freeze the fitted equation, conditioning sample, and exogenous design.
+.kardl_bootstrap_plan <- function(fit) {
+  if (!is.null(fit$weights) || !is.null(fit$offset)) {
+    stop(
+      "Residual bootstrap currently requires unweighted OLS without offsets.",
+      call. = FALSE
+    )
+  }
+  x <- stats::model.matrix(fit)
+  b <- stats::coef(fit)
+  rows <- suppressWarnings(as.integer(rownames(fit$model)))
+  e <- as.numeric(stats::residuals(fit))
+  if (length(rows) != nrow(x) || anyNA(rows) ||
+        any(diff(rows) != 1L) || length(e) != nrow(x) ||
+        any(!is.finite(x)) || any(!is.finite(e)) ||
+        any(!is.finite(b)) || fit$rank != ncol(x) || fit$df.residual <= 0) {
+    stop(
+      "Residual bootstrap requires a finite, full-rank fit on contiguous ",
+      "observations with positive residual degrees of freedom.",
+      call. = FALSE
+    )
+  }
+  dep <- fit$extracted_info$dependent_var
+  y <- as.numeric(fit$extracted_info$data[, dep])
+  p <- as.integer(fit$lag_info$opt_lag[[dep]])
+  long_name <- replace_lag_var(fit$settings$long_coef, dep, 1)
+  short_names <- vapply(seq_len(p), function(j) {
+    replace_lag_var(fit$settings$short_coef, dep, j)
+  }, character(1))
+  dynamic <- match(c(long_name, short_names), colnames(x))
+  if (anyNA(dynamic) || min(rows) < p + 2L || max(rows) > length(y) ||
+        any(!is.finite(y[seq_len(max(rows))]))) {
+    stop(
+      "Residual bootstrap requires identifiable dependent lags and complete ",
+      "initial observations.",
+      call. = FALSE
+    )
+  }
+  # All non-dependent columns, including intercept, trend, and controls, stay
+  # fixed.
+  fixed <- if (ncol(x) > length(dynamic)) {
+    as.vector(x[, -dynamic, drop = FALSE] %*% b[-dynamic])
+  } else {
+    rep(0, nrow(x))
+  }
+  list(
+    x = x, b = b, rows = rows, y = y, p = p, dynamic = dynamic,
+    fixed = fixed, residuals = e - mean(e), residual_mean = mean(e)
+  )
+}
+
+# Simulate the difference equation from the same initial levels at every call.
+.kardl_bootstrap_refit <- function(plan, innovations) {
+  if (length(innovations) != length(plan$rows) ||
+        any(!is.finite(innovations))) {
+    stop(
+      "Bootstrap innovations must be finite and match the estimation sample.",
+      call. = FALSE
+    )
+  }
+  y <- plan$y
+  x <- plan$x
+  dy <- numeric(length(plan$rows))
+  for (i in seq_along(plan$rows)) {
+    t <- plan$rows[i]
+    dynamic <- c(y[t - 1L], if (plan$p > 0L) {
+      j <- seq_len(plan$p)
+      y[t - j] - y[t - j - 1L]
+    })
+    x[i, plan$dynamic] <- dynamic
+    dy[i] <- plan$fixed[i] +
+      sum(dynamic * plan$b[plan$dynamic]) +
+      innovations[i]
+    y[t] <- y[t - 1L] + dy[i]
+    if (!is.finite(y[t])) {
+      stop("Non-finite simulated dependent path.", call. = FALSE)
+    }
+  }
+  refit <- stats::lm.fit(x, dy)
+  if (refit$rank != ncol(x) || any(!is.finite(refit$coefficients))) {
+    stop("Bootstrap refit is not finite and full rank.", call. = FALSE)
+  }
+  list(coefficients = refit$coefficients, levels = y, design = x, response = dy)
+}
+
 #' Bootstrap Confidence Intervals for Dynamic Multipliers of kardl Models
 #'
 #' This method computes bootstrap confidence intervals for dynamic multipliers
@@ -659,186 +811,126 @@ bootstrap.kardl_lm <- function(
   seed = NULL,
   ...
 ) {
-  if (!is.null(seed)) {
-    set.seed(seed)
-  }
-
-  my_mp <- mplier(kardl_model, horizon, min_prob)
-  mpsi <- as.data.frame(my_mp[["mpsi"]])
-  vars <- kardl_model$extracted_info
-
-  if (length(vars$asym_short_vars) > 0) {
-    b0 <- coef(kardl_model)
-    t_min <- kardl_model$est_info$start
-    t_max <- kardl_model$est_info$end
-    opt_lag <- kardl_model$lag_info$opt_lag
-    nardl_res <- residuals(kardl_model)
-    new_diff <- matrix(NA, nrow = 1, ncol = length(vars$asym_short_vars) + 1)
-    colnames(new_diff) <- c("h", vars$asym_short_vars)
-    phi <- my_mp$omega
-    phi_length <- length(phi)
-
-    q <- max(opt_lag[names(opt_lag) != vars$dependent_var]) + 2
-    theta <- my_mp$lambda[1:q, ]
-
-    # excluding symmetric independent vars
-    sym_pos_names <- unlist(lapply(vars$indep_as_excluded, function(x) {
-      paste0(
-        .kardl_settings_env$asym_prefix[1],
-        x,
-        .kardl_settings_env$asym_suffix[1]
-      )
-    }))
-    sym_neg_names <- unlist(lapply(vars$indep_as_excluded, function(x) {
-      paste0(
-        .kardl_settings_env$asym_prefix[2],
-        x,
-        .kardl_settings_env$asym_suffix[2]
-      )
-    }))
-
-    if (!is.null(sym_pos_names)) {
-      theta <- theta[, colnames(theta) != sym_pos_names]
-      colnames(theta)[colnames(theta) %in% sym_neg_names] <-
-        vars$indep_as_excluded
-    }
-
-    ## names of the indep. variables that matter for multipliers
-    indd_colnames <- colnames(theta)
-
-    ## build the column list; add deterministic terms only if they exist
-    req_cols <- c(
-      vars$dependent_var,
-      indd_colnames,
-      if (!is.null(vars$deterministic)) vars$deterministic
+  if (identical(kardl_model$est_info$type, "ecm")) {
+    stop("bootstrap() does not yet support two-stage ecm() fits. ",
+      "Fit an unrestricted model with kardl() for bootstrap intervals.",
+      call. = FALSE
     )
-
-    vars_frequency <- frequency(vars$data)
-    vars_start <- start(vars$data)
-
-    vars$data <- as.data.frame(vars$data)
-
-    ## --- NEW: make sure every requested column exists --------------------
-    missing_cols <- setdiff(req_cols, colnames(vars$data))
-    if (length(missing_cols)) {
-      vars$data[, missing_cols] <- 0 # fill with zeros
-    }
-    ## --------------------------------------------------------------------
-
-    ## subset the data safely
-    my_new_data <- as.data.frame(vars$data)[, req_cols, drop = FALSE]
-
-    # Addin dif suffix to asymmetric short-run var names
-
-    # Replace leading NA values with 0 for each column
-    for (col in colnames(my_new_data)) {
-      # Find the index of first non-NA value
-      first_non_na_index <- which(!is.na(my_new_data[, col]))[1]
-      # Check if non-NA value exists
-      if (!is.na(first_non_na_index) && first_non_na_index > 1) {
-        # Replace leading NA values with 0
-        my_new_data[1:(first_non_na_index - 1), col] <- 0
-      }
-    }
-
-    new_formula <- kardl_model$args_info$formula
-    new_dep_data <- my_new_data[, vars$dependent_var]
-
-    for (r in 1:replications) {
-      for (t in t_min:t_max) {
-        # Safe indexing for dep_data lags
-        idx_y <- (t - 1):(t - phi_length)
-        valid_y <- idx_y > 0
-        new_y1 <- sum(phi[valid_y] * new_dep_data[idx_y[valid_y]])
-
-        # Safe indexing for indep_data lags
-        idx_x <- (t - 0):(t - q + 1)
-        valid_x <- idx_x > 0
-        new_y2 <- sum(
-          theta[valid_x, , drop = FALSE] *
-            my_new_data[idx_x[valid_x], indd_colnames, drop = FALSE]
-        )
-
-        new_y3 <- sum(
-          my_new_data[t, vars$deterministic] *
-            b0[vars$deterministic]
-        )
-        new_y <- new_y1 + new_y2 + new_y3 + b0[[1]] # adding constant
-        new_dep_data[t] <- new_y +
-          nardl_res[sample(seq_len(NROW(nardl_res)), 1)]
-      }
-      if (r == 1) {
-        bs_new_data <- cbind(new_dep_data, vars$data) # adding to original data
-        colnames(bs_new_data) <- c("bs_tmp", colnames(vars$data))
-        temp_formula <- bs_tmp ~ x + f_f
-        new_formula[[2]] <- temp_formula[[2]]
-        names(opt_lag)[1] <- "bs_tmp"
-        opt_lag <- as.double(opt_lag)
-      } else {
-        bs_new_data[, "bs_tmp"] <- new_dep_data
-      }
-
-      # Change bs_new_data to ts
-      bs_new_data <- stats::ts(bs_new_data,
-        start = vars_start,
-        frequency = vars_frequency
+  }
+  if (length(replications) != 1L || !is.numeric(replications) ||
+        !is.finite(replications) || replications < 2 ||
+        replications != floor(replications) ||
+        replications > .Machine$integer.max) {
+    stop(
+      "'replications' must be a single integer of at least 2.",
+      call. = FALSE
+    )
+  }
+  if (length(level) != 1L || !is.numeric(level) || !is.finite(level) ||
+        level <= 0 || level >= 100) {
+    stop(
+      "'level' must be a single percentage strictly between 0 and 100 ",
+      "(e.g., 95).",
+      call. = FALSE
+    )
+  }
+  if (length(min_prob) != 1L || !is.numeric(min_prob) ||
+        !is.finite(min_prob) || min_prob != 0) {
+    stop(
+      "Bootstrap intervals require min_prob = 0; coefficient filtering is ",
+      "not supported.",
+      call. = FALSE
+    )
+  }
+  if (!is.null(seed) &&
+      (length(seed) != 1L || !is.numeric(seed) || !is.finite(seed) ||
+         seed != floor(seed) || abs(seed) > .Machine$integer.max)
+  ) {
+    stop("'seed' must be NULL or a single finite integer.", call. = FALSE)
+  }
+  point <- mplier(kardl_model, horizon = horizon, min_prob = 0)
+  vars <- kardl_model$extracted_info
+  targets <- unique(c(vars$asym_long_vars, vars$asym_short_vars))
+  mpsi <- as.data.frame(point$mpsi)
+  plan <- .kardl_bootstrap_plan(kardl_model)
+  started <- proc.time()[["elapsed"]]
+  draws <- array(
+    NA_real_,
+    c(horizon + 1L, length(targets), replications),
+    dimnames = list(
+      as.character(0:horizon), targets, as.character(seq_len(replications))
+    )
+  )
+  if (!is.null(seed)) set.seed(seed)
+  if (length(targets)) {
+    for (r in seq_len(replications)) {
+      result <- tryCatch(
+        {
+          idx_draw <- sample.int(length(plan$residuals), replace = TRUE)
+          innovations <- plan$residuals[idx_draw]
+          refit <- .kardl_bootstrap_refit(plan, innovations)
+          replica <- kardl_model
+          replica$coefficients <- refit$coefficients
+          paths <- mplier(replica, horizon = horizon, min_prob = 0)$mpsi
+          values <- paths[, paste0(targets, "_dif"), drop = FALSE]
+          if (any(!is.finite(values))) {
+            stop("Non-finite multiplier path.", call. = FALSE)
+          }
+          values
+        },
+        error = function(e) {
+          stop(
+            "Bootstrap replication ", r, " failed: ", conditionMessage(e),
+            ". No intervals returned; failed draws are not discarded or ",
+            "retried.",
+            call. = FALSE
+          )
+        }
       )
-
-      my_model <- kardl(new_formula, bs_new_data, mode = opt_lag)
-      my_mp_new <- mplier(my_model, horizon, min_prob)
-      temp_val <- my_mp_new$mpsi[, paste0(vars$asym_short_vars, "_dif")]
-      new_diff <- rbind(new_diff, cbind(horizon = 0:horizon, val = temp_val))
+      draws[, , r] <- result
     }
-
-    new_diff <- as.data.frame(new_diff[-1, ])
-    rownames(new_diff) <- seq_len(nrow(new_diff))
-
-    lower_z <- 0.5 * (1 - level / 100)
-    r_z <- replications * lower_z
-    lower_index_1 <- ceiling(r_z)
-    lower_index_2 <- ifelse(lower_index_1 - r_z != 0, lower_index_1, r_z + 1)
-
-    median_z <- 0.5
-    r_z <- replications * median_z
-    median_index_1 <- ceiling(r_z)
-    median_index_2 <- ifelse(median_index_1 - r_z != 0, median_index_1, r_z + 1)
-
-    upper_z <- 1 - lower_z
-    r_z <- replications * upper_z
-    upper_index_1 <- ceiling(r_z)
-    upper_index_2 <- ifelse(upper_index_1 - r_z != 0, upper_index_1, r_z + 1)
-
-    for (variable in vars$asym_short_vars) {
-      lower_ci <- median_ci <- upper_ci <- c()
-      for (jh in 0:horizon) {
-        nardlbs_sub <- new_diff[new_diff$h == jh, ]
-        nardlbs_sub <- nardlbs_sub[order(nardlbs_sub[, variable]), variable]
-        lower_ci[jh + 1] <-
-          (nardlbs_sub[lower_index_1] + nardlbs_sub[lower_index_2]) / 2
-        median_ci[jh + 1] <-
-          (nardlbs_sub[median_index_1] + nardlbs_sub[median_index_2]) / 2
-        upper_ci[jh + 1] <-
-          (nardlbs_sub[upper_index_1] + nardlbs_sub[upper_index_2]) / 2
-      }
-      dyn_names <- colnames(mpsi)
-      mpsi <- cbind(mpsi, upper_ci, lower_ci)
-      colnames(mpsi) <- c(
-        dyn_names,
-        paste0(variable, c("_CI_upper", "_CI_lower"))
+    probs <- c((1 - level / 100) / 2, (1 + level / 100) / 2)
+    for (v in seq_along(targets)) {
+      sample_paths <- matrix(
+        draws[, v, ],
+        nrow = horizon + 1L,
+        ncol = replications
       )
+      limits <- t(apply(sample_paths, 1L, stats::quantile,
+        probs = probs, type = 7, names = FALSE
+      ))
+      mpsi[[paste0(targets[v], "_CI_upper")]] <- limits[, 2L]
+      mpsi[[paste0(targets[v], "_CI_lower")]] <- limits[, 1L]
     }
   }
-
-  my_output <- list(
-    mpsi = mpsi,
-    level = level,
-    horizon = horizon,
-    vars = vars,
-    replications = replications,
-    type = "bootstrap"
+  completed <- if (length(targets)) replications else 0L
+  info <- list(
+    method = paste0(
+      "recursive centered-residual bootstrap; ",
+      "fixed regressor paths and selected lags"
+    ),
+    interval = "pointwise percentile", quantile_type = 7L,
+    target = if (length(targets)) paste0(targets, "_dif") else character(0),
+    requested = replications,
+    successful = completed, failed = 0L, seed = seed,
+    elapsed_seconds = unname(proc.time()[["elapsed"]] - started),
+    sample_rows = plan$rows,
+    residual_mean_before_centering = plan$residual_mean,
+    note = if (!length(targets)) {
+      "No asymmetric variables: no resampling or intervals computed."
+    } else {
+      paste0(
+        "Conditional on observed regressors, initial observations, and ",
+        "selected specification; not a simultaneous band or robust ",
+        "cointegration test."
+      )
+    }
   )
-  class(my_output) <- c("kardl_boot", "kardl_mplier")
-  my_output
+  structure(list(
+    mpsi = mpsi, level = level, horizon = horizon, vars = vars,
+    replications = replications, type = "bootstrap", draws = draws,
+    bootstrap_info = info
+  ), class = c("kardl_boot", "kardl_mplier"))
 }
 
 #' Plot Dynamic Multipliers with ggplot2
@@ -924,7 +1016,7 @@ mplierggplot <- function(mpsi, vars, var_name, title = NULL) {
 
     my_breaks <- c(my_breaks, "CI")
     labels["Difference"] <- "Asymmetry"
-    labels <- c(labels, "CI" = "Confidence Interval")
+    labels <- c(labels, "CI" = "Pointwise CI (asymmetry)")
     values <- c(values, "CI" = alpha("blue", 0.2))
     color <- c(color, "transparent")
     fill <- c(fill, "blue")

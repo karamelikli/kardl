@@ -5,8 +5,40 @@
 \alias{kardl-package}
 \title{kardl: Make Symmetric and Asymmetric ARDL Estimations}
 \description{
-Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and t bounds tests, and narayan test. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) \doi{10.1016/S0304-4076(01)00049-5} and Shin, Yu, and Greenwood-Nimmo (2014, ISBN:9780123855079).
+Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and auxiliary t bounds statistics, with Narayan finite-sample F critical values. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) \doi{10.1002/jae.616} and Shin, Yu, and Greenwood-Nimmo (2014) \doi{10.1007/978-1-4899-8008-3_9}.
 }
+\section{Methods and references}{
+
+\describe{
+\item{Estimation}{\code{\link{kardl}} connects linear ARDL, unrestricted
+conditional ECM, and partial-sum NARDL specifications to their sources.}
+\item{Two-stage ECM}{\code{\link{ecm}} gives the separate residual-based
+estimation background and its inference limits.}
+\item{Bounds evidence}{\code{\link{pssf}}, \code{\link{psst}}, and
+\code{\link{narayan}} identify statistics and asymptotic/finite-sample
+tables.}
+\item{Long-run and dynamic effects}{\code{\link{kardl_longrun}} documents
+normalization and the delta method; \code{\link{mplier}} documents response
+recursion and the signed negative path.}
+\item{Symmetry and uncertainty}{\code{\link{symmetrytest}} documents
+coefficient restrictions; \code{\link{bootstrap}} documents conditional
+residual resampling and pointwise percentile intervals.}
+}
+The references are linked to the procedures they describe. They do not
+validate every package option or replace specification checks.
+}
+
+\section{Scope and empirical limits}{
+
+\code{\link{kardl}} documents the conditional single-equation assumptions,
+integration/deterministic choices, stability, breaks, high-dimensional
+search limits, and absence of structural shock identification or heavy-tail
+robust estimation. \code{\link{mplier}} returns conditional regressor-change
+paths; \code{\link{bootstrap}} describes its independent homoskedastic
+residual-resampling assumptions. These facilities do not validate a causal
+design, arbitrary covariance changes, or a forecasting exercise.
+}
+
 \seealso{
 Useful links:
 \itemize{

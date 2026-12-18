@@ -187,6 +187,11 @@ For bootstrapped multiplier objects returned by
 
 - **horizon**: Multiplier horizon.
 
+- **draws**: Signed-difference draws by period, variable, and
+  replication.
+
+- **bootstrap_info**: Method, seed, runtime, and replication accounting.
+
 ## Components for `kardl_test` objects
 
 the `kardl_test` class includes objects returned by
@@ -351,11 +356,11 @@ kardl_extract(kardl_model, what = "model_type")
 #> [1] "NN"
 # kardl_extract(kardl_model, what = "data")
 kardl_extract(kardl_model, what = "start_time")
-#> [1] "2026-09-18 11:16:15 +03"
+#> [1] "2026-12-18 14:02:38 +03"
 kardl_extract(kardl_model, what = "end_time")
-#> [1] "2026-09-18 11:16:15 +03"
+#> [1] "2026-12-18 14:02:38 +03"
 kardl_extract(kardl_model, what = "span")
-#> Time difference of 0.002825022 secs
+#> Time difference of 0.002802134 secs
 kardl_extract(kardl_model, what = "opt_lag")
 #>       DriversKilled asyP_PetrolPrice_PP asyN_PetrolPrice_NN     asyP_drivers_PP 
 #>                   2                   1                   0                   4 
@@ -372,7 +377,7 @@ kardl_extract(kardl_model, what = "model_formula")
 #>     L1.d.asyP_PetrolPrice_PP + L0.d.asyN_PetrolPrice_NN + L0.d.asyP_drivers_PP + 
 #>     L1.d.asyP_drivers_PP + L2.d.asyP_drivers_PP + L3.d.asyP_drivers_PP + 
 #>     L4.d.asyP_drivers_PP + L0.d.asyN_drivers_NN
-#> <environment: 0x5a7fa1df5b30>
+#> <environment: 0x5e8430c0c7e0>
 kardl_extract(kardl_model, what = "k")
 #> [1] 17
 kardl_extract(kardl_model, what = "n")
@@ -422,19 +427,19 @@ head(kardl_extract(boot_results, what = "multipliers"))
 #> 5 4            6.221079            77.68728        83.90836      0.07421712
 #> 6 5           -7.338373            61.43681        54.09843      0.07541212
 #>   asyN_drivers_NN   drivers_dif PetrolPrice_CI_upper PetrolPrice_CI_lower
-#> 1     -0.07535387  0.0012161619         -2352.949800          -2518.00455
-#> 2     -0.08524853  0.0079920489          -335.193323           -466.44350
-#> 3     -0.08146087 -0.0225696959           302.096843            -23.46873
-#> 4     -0.07468890  0.0030312672           369.427212            -99.46575
-#> 5     -0.07373551  0.0004816077             8.623113           -184.60401
-#> 6     -0.07437305  0.0010390648           -96.039434           -191.78185
+#> 1     -0.07535387  0.0012161619         -2357.076168          -2513.87818
+#> 2     -0.08524853  0.0079920489          -338.474578           -463.16224
+#> 3     -0.08146087 -0.0225696959           293.957703            -15.32959
+#> 4     -0.07468890  0.0030312672           357.704888            -87.74343
+#> 5     -0.07373551  0.0004816077             3.792435           -179.77333
+#> 6     -0.07437305  0.0010390648           -98.432995           -189.38829
 #>   drivers_CI_upper drivers_CI_lower
-#> 1      0.011152324    -0.0072414082
-#> 2      0.003340704    -0.0086973935
-#> 3     -0.009304857    -0.0203781998
-#> 4      0.021895374     0.0084294684
-#> 5      0.007754456     0.0009541362
-#> 6      0.002461729    -0.0013641216
+#> 1      0.010692481     -0.006781565
+#> 2      0.003039751     -0.008396441
+#> 3     -0.009581691     -0.020101366
+#> 4      0.021558727      0.008766116
+#> 5      0.007584448      0.001124144
+#> 6      0.002366083     -0.001268475
 kardl_extract(boot_results, what = "level")
 #> [1] 95
 kardl_extract(boot_results, what = "replications")
@@ -452,28 +457,29 @@ kardl_extract(test_results, what = "statistic")
 #>         t 
 #> -9.917541 
 kardl_extract(test_results, what = "method")
-#> [1] "Pesaran-Shin-Smith (PSS) Bounds t-test for cointegration"
+#> [1] "PSS auxiliary t-bounds statistic on the lagged dependent level"
 kardl_extract(test_results, what = "alternative")
-#> [1] "Cointegrating relationship exists"
+#> [1] "The lagged-dependent-level coefficient is negative"
 kardl_extract(test_results, what = "data.name")
-#> [1] "model"
+#> [1] "kardl_model"
 kardl_extract(test_results, what = "sample.size")
-#> [1] 191
+#> [1] 186
 kardl_extract(test_results, what = "hypotheses")
 #> Hypotheses:
 #> 
 #> H0: Coef(L1.DriversKilled) = 0 
-#> H1: Coef(L1.DriversKilled) ≠ 0 
+#> H1: Coef(L1.DriversKilled) < 0 
 kardl_extract(test_results, what = "var_names")
 #> [1] "L1.DriversKilled"
 kardl_extract(test_results, what = "k")
 #> [1] 4
 kardl_extract(test_results, what = "n")
-#> [1] 192
+#> [1] 186
 kardl_extract(test_results, what = "sig")
 #> [1] "auto"
 kardl_extract(test_results, what = "notes")
-#> NULL
+#> [1] "Automatic deterministic case 3 uses the fitted intercept/generated-trend convention; it does not select restricted deterministic hypotheses or verify their economic suitability."                                                                                                                                                                                                                   
+#> [2] "Partial-sum specification: table k = 4 counts included regressor-level columns (excluding y and deterministic controls); a long-run positive/negative pair counts twice, short-run-only asymmetry does not. This is the package's lookup convention, not specification-specific PSS/Narayan calibration. The joint level test does not test separate cointegrating relationships for the components."
 
 # Examples of extracting components from a kardl_test_summary object
 test_summary <- summary(test_results)
@@ -485,12 +491,12 @@ kardl_extract(test_summary, what = "case")
 kardl_extract(test_summary, what = "variables")
 #> [1] "L1.DriversKilled"
 kardl_extract(test_summary, what = "decision")
-#> [1] "Reject H0 → Cointegration (at 1% level)"
+#> [1] "Reject H0: the tested restriction is rejected; a cointegration conclusion requires the remaining testing sequence and assumptions. (1% level)"
 kardl_extract(test_summary, what = "hypotheses")
 #> Hypotheses:
 #> 
 #> H0: Coef(L1.DriversKilled) = 0 
-#> H1: Coef(L1.DriversKilled) ≠ 0 
+#> H1: Coef(L1.DriversKilled) < 0 
 kardl_extract(test_summary, what = "numeric_decision")
 #> [1] 1
 kardl_extract(test_summary, what = "significance_level")
@@ -504,7 +510,8 @@ kardl_extract(test_summary, what = "critical_values")
 kardl_extract(test_summary, what = "k")
 #> [1] 4
 kardl_extract(test_summary, what = "notes")
-#> NULL
+#> [1] "Automatic deterministic case 3 uses the fitted intercept/generated-trend convention; it does not select restricted deterministic hypotheses or verify their economic suitability."                                                                                                                                                                                                                   
+#> [2] "Partial-sum specification: table k = 4 counts included regressor-level columns (excluding y and deterministic controls); a long-run positive/negative pair counts twice, short-run-only asymmetry does not. This is the package's lookup convention, not specification-specific PSS/Narayan calibration. The joint level test does not test separate cointegrating relationships for the components."
 
 # Examples of extracting components from a kardl_symmetric object
 symmetry_results <- symmetrytest(kardl_model)
@@ -519,12 +526,12 @@ kardl_extract(symmetry_results, what = "long_hypotheses")
 #> 
 #> Variable: PetrolPrice 
 #> H0: - Coef(L1.asyP_PetrolPrice_PP)/Coef(L1.DriversKilled) = - Coef(L1.asyN_PetrolPrice_NN)/Coef(L1.DriversKilled) 
-#> H1: At least one coefficient differs from zero. 
+#> H1: The positive and negative long-run multipliers differ. 
 #> 
 #> 
 #> Variable: drivers 
 #> H0: - Coef(L1.asyP_drivers_PP)/Coef(L1.DriversKilled) = - Coef(L1.asyN_drivers_NN)/Coef(L1.DriversKilled) 
-#> H1: At least one coefficient differs from zero. 
+#> H1: The positive and negative long-run multipliers differ. 
 #> 
 kardl_extract(symmetry_results, what = "short_wald_summary")
 #> Short-run:
@@ -642,7 +649,7 @@ kardl_extract(symmetry_results,
 #> 
 #> Variable: PetrolPrice 
 #> H0: - Coef(L1.asyP_PetrolPrice_PP)/Coef(L1.DriversKilled) = - Coef(L1.asyN_PetrolPrice_NN)/Coef(L1.DriversKilled) 
-#> H1: At least one coefficient differs from zero. 
+#> H1: The positive and negative long-run multipliers differ. 
 #> 
 kardl_extract(symmetry_results,
   what = "short_hypotheses",

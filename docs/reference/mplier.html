@@ -25,7 +25,7 @@ kardl_longrun(), using the corresponding S3 methods."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">kardl</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,8 +81,13 @@ long-run representation.</p></dd>
 
 
 <dt id="arg-horizon">horizon<a class="anchor" aria-label="anchor" href="#arg-horizon"></a></dt>
-<dd><p>Integer. Number of periods ahead for which dynamic multipliers
-are computed.</p></dd>
+<dd><p>Non-negative integer. Last response period to compute;
+output includes periods <code>0:horizon</code> (<code>horizon + 1</code> rows).
+The default is <code>80</code> observation periods, retained for
+compatibility.
+It is a fixed computational window, not a convergence criterion.
+Choose an explicit horizon for the data frequency and question, and
+extend it to assess convergence for persistent fitted dynamics.</p></dd>
 
 
 <dt id="arg-min-prob">min_prob<a class="anchor" aria-label="anchor" href="#arg-min-prob"></a></dt>
@@ -105,12 +110,28 @@ stringently.</p></dd>
     <p>A list of class <code>kardl_mplier</code> containing:</p><ul><li><p><strong>mpsi</strong>: Matrix of cumulative dynamic multipliers.</p></li>
 <li><p><strong>omega</strong>: Vector of omega coefficients (persistence structure).</p></li>
 <li><p><strong>lambda</strong>: Matrix of short-run dynamic coefficients.</p></li>
-<li><p><strong>horizon</strong>: Forecast horizon used.</p></li>
+<li><p><strong>horizon</strong>: Last response period computed.</p></li>
 <li><p><strong>vars</strong>: Extracted model variable structure.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The asymmetry structure is determined internally:</p><ul><li><p>Variables in <code>extracted_info$asym_short_vars</code> are treated as
+    <p>For a two-stage <code><a href="ecm.html">ecm()</a></code> fit, the error-correction residual is expanded
+using the stored first-stage regression and the fitted adjustment
+coefficient. The resulting paths describe that fitted two-stage ECM;
+<code>min_prob</code> must be zero for these objects. The negative-component
+path reports the response to a unit decrease; <code>_dif</code> is the positive
+path plus this signed negative path. No interval inference is performed
+by <code>mplier()</code>.</p>
+<p>Horizon length depends on persistence as well as lag order. For the stable
+model \(y_t = \phi y_{t-1} + (1-\phi)x_t + u_t\), a permanent unit
+increase in \(x\) from period zero has response
+\(m_h = 1-\phi^{h+1}\) and long-run limit one. At \(\phi=0.99\),
+about 44.3 percent of the adjustment remains at period 80; at
+\(\phi=0.5\) the remaining gap is negligible. Thus even a first-order
+model can require a long horizon. A longer horizon cannot make unstable
+dynamics converge. Periods follow the observation frequency: 12 periods
+are one year for monthly observations and three years for quarterly data.</p>
+<p>The asymmetry structure is determined internally:</p><ul><li><p>Variables in <code>extracted_info$asym_short_vars</code> are treated as
 asymmetric in the short run.</p></li>
 <li><p>Variables in <code>extracted_info$asym_long_vars</code> are treated as
 asymmetric in the long run.</p></li>
@@ -134,23 +155,57 @@ over time, allowing for a deeper understanding of the relationships captured
 by the model. The function also allows users to set a minimum p-value
 threshold for including coefficients in the calculation, providing
 flexibility in focusing on statistically significant effects.</p>
-<p>The function constructs dynamic multipliers based on the recursive
-relationship:</p>
-<p>$$
-\psi_{h}^{+} = \sum_{i=0}^{h} \frac{\partial y_{t+i}}{\partial x_{t}^{+}},
-\quad
-\psi_{h}^{-} = \sum_{i=0}^{h} \frac{\partial y_{t+i}}{\partial x_{t}^{-}}
-$$</p>
-<p>where \(\psi_h^{+}\) and \(\psi_h^{-}\) represent cumulative responses to
-positive and negative shocks.</p>
-<p>The recursion is defined as:</p>
-<p>$$
-\psi_h = \lambda_h + \sum_{j=1}^{p} \omega_j \psi_{h-j}
-$$</p>
-<p>where \(\lambda_h\) captures short-run effects and \(\omega_j\) reflects
-persistence through lagged dependent variables.</p>
-<p>When asymmetry is present, positive and negative shocks are propagated
-separately. Otherwise, the same dynamic path is used.</p>
+<p>For each component, let \(g_h\) be the level response to a one-period
+unit change in that component, holding the conditioning paths fixed.
+The level-form distributed-lag coefficients \(\lambda_h\) and
+autoregressive coefficients \(\omega_j\) give
+$$g_h = \lambda_h + \sum_{j=1}^{\min(h,p_y)} \omega_j g_{h-j},
+\qquad M_h = \sum_{s=0}^{h} g_s.$$
+Here \(p_y\) is the number of level-form dependent lags,
+\(\lambda_h=0\) beyond the distributed-lag order, and the autoregressive
+sum is empty at \(h=0\). The implementation first computes \(g_h\),
+then cumulatively sums it to obtain the permanent-unit-change response
+\(M_h\). This distinguishes the impulse recursion from the cumulative
+path returned to users.</p>
+<p>For asymmetric regressors, the positive path is \(M_h^+\); the displayed
+negative path is \(-M_h^-\), the response to a unit decrease. The
+<code>_dif</code> path equals \(M_h^+-M_h^-\). Stable unfiltered dynamics and
+a well-defined normalization are needed for the derivative paths to
+converge to their corresponding long-run slopes. Coefficient filtering
+through <code>min_prob</code> changes the fitted polynomial and is not justified
+by the cited theory as a general inference procedure.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="conditional-paths-and-identification">Conditional paths and identification<a class="anchor" aria-label="anchor" href="#conditional-paths-and-identification"></a></h2>
+
+
+<p>These paths propagate a specified regressor change through the fitted
+equation, holding the other conditioning paths fixed. They are not identified
+structural shock responses by default. A policy-rate regressor or its signed
+partial sums do not supply an exogenous monetary-policy shock. A causal
+interpretation requires a separate defended identification design; the
+package does not provide an instrumental-variable or jointly identified
+structural system. See the scope section of <code><a href="kardl.html">kardl</a></code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="methodological-basis">Methodological basis<a class="anchor" aria-label="anchor" href="#methodological-basis"></a></h2>
+
+
+<p>Shin, Yu, and Greenwood-Nimmo (2014) develop asymmetric dynamic multipliers
+and their long-run limits in the NARDL framework. The recursion and sign
+convention above explain how this function represents those quantities.
+The two-stage <code><a href="ecm.html">ecm()</a></code> extension expands its stored generated residual;
+it returns paths for that fitted equation and does not transfer unrestricted
+bounds distributions or bootstrap coverage to it.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+cointegration and dynamic multipliers in a nonlinear ARDL framework.
+In R. C. Sickles and W. C. Horrace (eds.), <em>Festschrift in Honor of
+Peter Schmidt: Econometric Methods and Applications</em>, pp. 281–314.
+Springer. <a href="https://doi.org/10.1007/978-1-4899-8008-3_9" class="external-link">doi:10.1007/978-1-4899-8008-3_9</a>
+.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -188,12 +243,12 @@ separately. Otherwise, the same dynamic path is used.</p>
 <span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">mplier</span><span class="op">(</span><span class="va">kardl_model</span>, horizon <span class="op">=</span> <span class="fl">40</span>, min_prob <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">m</span>, <span class="st">"multipliers"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      h PetrolPrice_POS PetrolPrice_NEG PetrolPrice_dif</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0       -395.0500        395.0500               0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 1       -593.0817        593.0817               0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 2       -668.0545        668.0545               0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,] 3       -659.7015        659.7015               0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,] 4       -593.6678        593.6678               0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,] 5       -531.0524        531.0524               0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0       -395.0500        395.0500         0.00000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 1       -593.0817        506.8817       -86.20002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 2       -668.0545        531.3470      -136.70750</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,] 3       -659.7015        502.3594      -157.34210</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,] 4       -593.6678        436.4016      -157.26621</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,] 5       -531.0524        388.2011      -142.85122</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mplier-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>

@@ -1,7 +1,11 @@
 #' Comprehensive tests for additional coverage
 #'
-#' @srrstats {G5.2} Tests for uncovered code paths
-#' @srrstats {G5.4a} Tests for edge cases and boundary conditions
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+
 
 test_that("kardl with fixed lags (mode parameter)", {
   kardl_reset()
@@ -129,31 +133,27 @@ test_that("plot.kardl_mplier with different parameters", {
   expect_type(plots2, "list")
 })
 
-test_that("kardl_extract handles case_txt from test_summary", {
+test_that("kardl_extract preserves labels for compatible explicit cases", {
   kardl_reset()
-
-  model <- kardl(DriversKilled ~ PetrolPrice + drivers,
-    data = Seatbelts,
-    maxlag = 1
+  none <- kardl(
+    DriversKilled ~ PetrolPrice + drivers - 1, Seatbelts,
+    mode = c(1, 0, 0)
   )
-
-  # Test case 1 - but it may map to a different case internally
-  test_c1 <- pssf(model, case = 1, sig = "auto")
-  summ_c1 <- summary(test_c1)
-  case_txt1 <- kardl_extract(summ_c1, "case")
-  expect_true(case_txt1 %in% c("I", "II", "III", "IV", "V"))
-
-  # Test case 3
-  test_c3 <- pssf(model, case = 3, sig = "auto")
-  summ_c3 <- summary(test_c3)
-  case_txt3 <- kardl_extract(summ_c3, "case")
-  expect_true(case_txt3 %in% c("I", "II", "III", "IV", "V"))
-
-  # Test case 5
-  test_c5 <- pssf(model, case = 5, sig = "auto")
-  summ_c5 <- summary(test_c5)
-  case_txt5 <- kardl_extract(summ_c5, "case")
-  expect_true(case_txt5 %in% c("I", "II", "III", "IV", "V"))
+  plain <- kardl(
+    DriversKilled ~ PetrolPrice + drivers, Seatbelts,
+    mode = c(1, 0, 0)
+  )
+  trending <- kardl(
+    DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
+    mode = c(1, 0, 0)
+  )
+  for (case in c(1, 3, 5)) {
+    fit <- list(none, plain, trending)[[(case + 1) / 2]]
+    expect_identical(
+      kardl_extract(summary(pssf(fit, case = case)), "case"),
+      c("I", "II", "III", "IV", "V")[case]
+    )
+  }
 })
 
 test_that("narayan decision with auto selects correct significance", {

@@ -15,15 +15,8 @@ model_criterion(lm_model, cr, ...)
 
 - lm_model:
 
-  An object containing the fitted model. The object should include at
-  least:
-
-  - `lm_model$model` - the actual fitted model object (e.g., from `lm`,
-    `glm`).
-
-  - `k` - the number of estimated parameters.
-
-  - `n` - the sample size.
+  A fitted single-response linear model of class `lm` or an inheriting
+  class such as `kardl_lm`.
 
 - cr:
 
@@ -39,8 +32,9 @@ model_criterion(lm_model, cr, ...)
 
 ## Value
 
-A numeric value representing the selected criterion, normalized by the
-sample size if one of the predefined options is used.
+The selected score. AIC/BIC/HQ and AICc use the documented
+per-observation scaling; AdjR2 is negative adjusted R-squared. AICc
+returns `Inf` when \\n \leq K+1\\.
 
 ## Details
 
@@ -53,10 +47,22 @@ log-likelihood), you can multiply the result by `-1`.
 
 Note: The predefined string options (e.g., `"AIC"`) are **not** the same
 as the built-in R functions [`AIC()`](https://rdrr.io/r/stats/AIC.html)
-or [`BIC()`](https://rdrr.io/r/stats/AIC.html). In particular, the
-values returned by this function are adjusted by dividing by the sample
-size `n` (i.e., normalized AIC/BIC), which makes it more comparable
-across datasets of different sizes.
+or [`BIC()`](https://rdrr.io/r/stats/AIC.html). AIC/BIC/HQ retain the
+package's legacy regression-coefficient count (excluding residual
+variance); they are not
+[`stats::AIC()`](https://rdrr.io/r/stats/AIC.html)/n or
+[`stats::BIC()`](https://rdrr.io/r/stats/AIC.html)/n. AICc instead uses
+the Gaussian likelihood parameter count \\K\\, including residual
+variance, and divides the complete corrected criterion by
+`stats::nobs(lm_model)`. Dividing by sample size does not justify
+comparing different response observations. Lag candidates can lose
+different initial rows. For a conventional likelihood comparison,
+explicitly construct candidates on the same response rows.
+`kardl(selection_sample = "common")` can construct a shared response
+sample for its supported automatic OLS searches; this standalone scoring
+function does not align supplied models. AICc is a Gaussian linear-model
+score, not a guarantee of finite-sample validity for selected dynamic or
+heteroskedastic models.
 
 The function returns:
 
@@ -66,16 +72,19 @@ The function returns:
 - **"BIC"**: \\ \frac{\log(n) \cdot k - 2\ell}{n} \\ Bayesian
   Information Criterion divided by `n`.
 
-- **"AICc"**: \\ \frac{2k(k+1)}{n - k - 1} + \frac{2k - 2\ell}{n} \\
-  Corrected Akaike Information Criterion divided by `n`.
+- **"AICc"**: \\(-2\ell+2K+2K(K+1)/(n-K-1))/n\\. The entire correction
+  is divided by \\n\\; \\K\\ is the `df` attribute of
+  `logLik(lm_model)`. Undefined corrections with \\n \leq K+1\\ have
+  score `Inf`.
 
 - **"HQ"**: \\ \frac{2 \log(\log(n)) \cdot k - 2\ell}{n} \\ Hannan-Quinn
   Criterion divided by `n`.
 
-- **"AdjR2"**: Adjusted R-squared, computed as \\1 - \frac{(1 - R^2)(n -
-  1)}{n - k - 1}\\. In this case, higher values indicate better models,
-  but the function still returns the negative of the adjusted R-squared
-  for consistency with the minimization approach of the other criteria.
+- **"AdjR2"**: Adjusted R-squared, computed as
+  `summary(lm_model)$adj.r.squared`. In this case, higher values
+  indicate better models, but the function still returns the negative of
+  the adjusted R-squared for consistency with the minimization approach
+  of the other criteria.
 
 where:
 
@@ -87,6 +96,14 @@ where:
 
 If `cr` is a function, it is called with the fitted model and any
 additional arguments passed through `...`.
+
+## References
+
+Hurvich CM, Tsai CL (1989). Regression and time series model selection
+in small samples. Biometrika, 76(2), 297–307.
+[doi:10.1093/biomet/76.2.297](https://doi.org/10.1093/biomet/76.2.297) .
+See also [`stats::AIC`](https://rdrr.io/r/stats/AIC.html) for the
+same-data comparison requirement.
 
 ## See also
 

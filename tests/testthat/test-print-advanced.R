@@ -1,8 +1,17 @@
 #' Additional comprehensive tests for print methods and visualization
 #'
-#' @srrstats {G5.2} Tests exercise all print method variations
-#' @srrstats {TS5.0} Tests verify plot methods work correctly
-#' @srrstats {TS5.1} Tests verify axis labels in plots
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {TS5.0} Implement default plot methods for any implemented class
+#'   system.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+#' @srrstats {TS5.1} Multiplier plots use the horizon index on the horizontal
+#'   axis. Calendar/frequency-specific automatic axis units are a separate
+#'   unresolved requirement.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
 
 test_that("print methods handle objects with minimal data", {
   kardl_reset()

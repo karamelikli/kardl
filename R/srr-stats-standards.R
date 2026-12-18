@@ -1,388 +1,664 @@
-#' srr_stats
+#' Statistical standards audit
 #'
-#' Package-specific compliance statements for the srr statistical software
-#' standards.
-#'
+#' Audited 23 October 2026 against the official general/time-series
+#' checklists. TODO records incomplete compliance, not an implementation
+#' promise. A syntactically complete checklist is not certification.
+#' Traceability: inst/srr-audit.csv is current; revision-evidence/srr-audit.csv
+#' in the revision project preserves the historical audit. Benchmark wording
+#' was synchronized on 24 October 2026 without changing status assessments.
 #' @srrstatsVerbose TRUE
 #'
-#' @srrstats {G1.0} The package documentation and manuscript cite the ARDL
-#' bounds-testing and nonlinear ARDL literature on which the implemented
-#' estimators, asymmetry decomposition, bounds tests, and dynamic multipliers
-#' are based.
-#' @srrstats {G1.1} Statistical Software should document whether the
-#' algorithm(s) it implements are: the first implementation of a novel
-#' algorithm; or the first implementation within R of an algorithm which has
-#' previously been implemented in other languages or contexts; or an improvement
-#' on other implementations of similar algorithms in R.
+#' @srrstats {G1.0} Primary method references are in estimation, bounds,
+#'   symmetry, long-run and bootstrap help; no new estimator is claimed.
+#' Evidence: R/kardl.R; R/tests.R; R/longrun.R; R/multipliers.R.
 #'
-#' The **kardl** package implements several methodological innovations and
-#' extensions that are not available in other R packages for ARDL/NARDL
-#' modelling:
+#' @srrstats {G1.1} The package implements established single-equation methods
+#'   with an R formula workflow. Prior software overlap is acknowledged; no
+#'   unique component-lag capability or performance superiority is claimed.
+#' Evidence: README.md; vignettes/intro.Rmd; ../manuscript/article.Rnw.
 #'
-#' * **different_asym_lag** option: Allows different lag orders for the positive
-#'   and negative partial sum decompositions in NARDL models. This provides
-#'   greater flexibility compared to standard symmetric lag restrictions in
-#'   existing packages.
+#' @srrstats {G1.2} Statistical Software should include a Life Cycle Statement
+#'   describing current and anticipated future states of development.
+#' Evidence: README.md; NEWS.md.
 #'
-#' * **Narayan test** (`narayan()`): Small-sample cointegration test optimised
-#'   for cases 2–5, following Narayan (2005). While the test statistic itself
-#'   exists in the literature, its dedicated, user-friendly implementation with
-#'   automatic critical value handling for small samples is unique within the R
-#'   ecosystem for ARDL/NARDL workflows.
+#' @srrstats {G1.3} All statistical terminology should be clarified and
+#'   unambiguously defined.
+#' Evidence: R/; man/; vignettes/intro.Rmd.
 #'
-#' * **Symmetry test** (`symmetrytest()`): Dedicated test for long-run and
-#'   short-run symmetry in NARDL models.
+#' @srrstats {G1.4} Software should use roxygen2 to document all functions.
+#' Evidence: R/; man/; vignettes/intro.Rmd.
 #'
-#' * **Bootstrap confidence intervals for dynamic multipliers** (`bootstrap()`
-#'   and associated `plot.kardl_mplier()` methods): Provides robust uncertainty
-#'   quantification around dynamic multipliers through resampling. While
-#'   bootstrap methods exist in the broader econometric literature, this
-#'   integrated implementation within a complete ARDL/NARDL workflow (including
-#'   asymmetric multipliers) represents a novel and practical contribution in R.
+#' @srrstats {G1.4a} All internal (non-exported) functions should also be
+#'   documented in standard roxygen2 format, along with a final noRd tag to
+#'   suppress automatic generation of .Rd files or keywords internal if
+#'   documentation is still desired.
+#' Evidence: R/; man/; vignettes/intro.Rmd.
 #'
-#' * Additional unique features include flexible formula parsing, multiple model
-#'   selection criteria (AIC, BIC, AICc, HQ, AdjR2, and user-defined), and
-#'   comprehensive post-estimation tools tailored specifically for asymmetric
-#'   ARDL analysis.
+#' @srrstats {G1.5} Software should include all code necessary to reproduce
+#'   results which form the basis of performance claims made in associated
+#'   publications.
+#' Evidence: vignettes/intro.Rmd; ../revision-evidence/run-bootstrap-paper.R;
+#'   ../revision-evidence/us-rates/.
 #'
-#' These extensions go beyond the standard Shin et al. (2014) NARDL framework
-#' and improve upon existing R implementations (e.g., `nardl`, `ardl.nardl`,
-#' `dynamac`) by offering greater customisation and additional
-#' diagnostic/testing capabilities.
+#' @srrstats {G2.0} Implement assertions on lengths of inputs, particularly
+#'   through asserting that inputs expected to be single- or multi-valued are
+#'   indeed so.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
 #'
-#' **Prior Art / Comparable Implementations**
-#' - Shin, Y., Yu, B., & Greenwood-Nimmo, M. (2014). Modelling Asymmetric
-#'   Cointegration and Dynamic Multipliers in a Nonlinear ARDL Framework.
-#' - Narayan, P. K. (2005). The saving and investment nexus for China: evidence
-#'   from cointegration tests.
-#' - Other R packages: `nardl`, `ardl.nardl`, `dynamac`, and more recent
-#'   packages such as `ardlverse` and `bootCT` (which focus on bootstrap bounds
-#'   testing rather than multiplier uncertainty in NARDL).
+#' @srrstats {G2.0a} Provide explicit secondary documentation of any
+#'   expectations on lengths of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
 #'
-#' Users are encouraged to compare results with these packages where overlapping
-#' functionality exists.
-#' @srrstats {G1.2} The README, NEWS file, CONTRIBUTING.md, and package website
-#' describe the current development state, recent releases, and intended future
-#' maintenance of the package.
-#' @srrstats {G1.3} Statistical terms such as ARDL, NARDL, ECM, bounds testing,
-#' short-run asymmetry, long-run asymmetry, and dynamic multipliers are defined
-#' in function documentation and vignettes.
-#' @srrstats {G1.4} User-facing functions and S3 methods are documented with
-#' `roxygen2`, and the generated Rd files are kept under version control through
-#' the package documentation workflow.
-#' @srrstats {G1.4a} Internal helper functions are documented with roxygen
-#' comments where clarification is needed and are hidden from the public help
-#' index with `@noRd` or marked as internal.
-#' @srrstats {G1.5} Examples, tests, and vignettes include executable code using
-#' package data so that users can reproduce the estimation and multiplier
-#' outputs reported in the documentation.
-#' @srrstats {G1.6} The related-software discussion compares the package with
-#' alternative ARDL and NARDL implementations in other software environments and
-#' explains the reproducibility advantages of the R implementation.
-#' @srrstats {G2.0} Main modelling functions validate the expected scalar and
-#' vector inputs, including model formulae, lag choices, criteria, horizon
-#' values, and object classes.
-#' @srrstats {G2.0a} Function documentation explains length expectations for
-#' important arguments such as formula input, lag structures, selected criteria,
-#' and dynamic multiplier horizons.
-#' @srrstats {G2.1} The package checks that model input is supplied in the
-#' expected data and formula form and that S3 methods receive compatible `kardl`
-#' model objects.
-#' @srrstats {G2.1a} Documentation describes the expected data structure for
-#' variables used in time-series regression and clarifies that model variables
-#' should be numeric where estimation requires numeric series.
-#' @srrstats {G2.2} Model specifications restrict dependent-variable input to a
-#' single response variable and process independent variables through the
-#' formula parser.
-#' @srrstats {G2.3} Character-valued options are limited to recognised choices
-#' through package option handlers and argument matching routines.
-#' @srrstats {G2.3a} Selection arguments such as information criteria and
-#' asymmetry options are matched against predefined acceptable values.
-#' @srrstats {G2.3b} Formula terms and asymmetry constructors are processed
-#' consistently so that documented model syntax is interpreted as intended.
-#' @srrstats {G2.4} Data and formula-processing routines standardise model
-#' inputs before estimation so that subsequent estimation functions work with a
-#' consistent internal representation.
-#' @srrstats {G2.4a} Integer-valued quantities such as lags and horizons are
-#' treated as discrete counts before they are used to construct lagged
-#' regressors or multiplier paths.
-#' @srrstats {G2.4b} Numeric model variables are passed to estimation routines
-#' as numeric vectors or matrix columns suitable for ordinary least squares and
-#' post-estimation algebra.
-#' @srrstats {G2.4c} Variable names and parsed formula terms are handled as
-#' character vectors when constructing lagged-variable names and asymmetric
-#' components.
-#' @srrstats {G2.4d} The package does not require factor-valued model variables
-#' for ARDL estimation, and categorical effects should be supplied through
-#' suitable deterministic or dummy variables.
-#' @srrstats {G2.4e} Factor inputs are not part of the core estimation
-#' algorithm; users are expected to provide numeric series or explicit dummy
-#' variables when categorical controls are required.
-#' @srrstats {G2.5} The modelling interface is designed for numeric time-series
-#' regressors rather than ordered or unordered factor responses.
-#' @srrstats {G2.6} One-dimensional variables selected through the formula are
-#' extracted and aligned through the model-preparation routines before lagged
-#' terms are generated.
-#' @srrstats {G2.7} The modelling functions operate on standard tabular data
-#' supplied by users, including data frames containing the time-series variables
-#' referenced in the formula.
-#' @srrstats {G2.8} Initial preprocessing converts the user formula and data
-#' into a common internal structure containing dependent variables, independent
-#' variables, lag information, and generated regressors.
-#' @srrstats {G2.9} The package constructs generated variable names for lagged,
-#' differenced, and asymmetric components in a transparent way so users can
-#' inspect the resulting model object.
-#' @srrstats {G2.10} Variables are selected by name from the supplied data
-#' through formula parsing rather than by position-dependent assumptions.
-#' @srrstats {G2.11} The package tests standard data-frame inputs used in
-#' examples and vignettes and processes columns required by the model formula.
-#' @srrstats {G2.12} The package is intended for numeric time-series columns and
-#' does not treat list columns as valid model variables for estimation.
-#' @srrstats {G2.13} Missing observations introduced by lagging and differencing
-#' are handled during model-frame construction before estimation is performed.
-#' @srrstats {G2.14} Missing-value handling is inherited from
-#'   `stats::lm()` through the `na.action` argument. Users can select any
-#'   supported `na.action` method (e.g., `na.fail`, `na.omit`, `na.exclude`,
-#'   or `na.pass`).
+#' @srrstats {G2.1} Implement assertions on types of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
 #'
-#' @srrstats {G2.14a} Missing values can generate an error by specifying
-#'   `na.action = stats::na.fail`.
+#' @srrstats {G2.1a} Provide explicit secondary documentation of expectations on
+#'   data types of all vector inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
 #'
-#' @srrstats {G2.14b} Missing values can be omitted by specifying
-#'   `na.action = stats::na.omit` or `stats::na.exclude`, following the
-#'   standard behaviour of `stats::lm()`.
+#' @srrstats {G2.2} Appropriately prohibit or restrict submission of
+#'   multivariate input to parameters expected to be univariate.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
 #'
-#' @srrstats {G2.14c} Missing-value imputation is not implemented within
-#'   `kardl`. Users should impute missing values prior to model fitting using
-#'   appropriate external methods when required.
-#' @srrstats {G2.15} Estimation and post-estimation calculations are based on
-#' the cleaned model object rather than passing unprocessed missing values to
-#' lower-level numeric routines.
-#' @srrstats {G2.16} Non-finite values are not treated as valid observations for
-#' the fitted regression sample and should be removed or corrected before
-#' estimation.
-#' @srrstats {G3.0} Numerical comparisons in tests and post-estimation checks
-#' use tolerance-based expectations where exact floating-point equality would be
-#' inappropriate.
-#' @srrstats {G3.1} Long-run multiplier inference uses the variance-covariance
-#' matrix of the fitted model object, allowing users to work with the covariance
-#' structure attached to the estimation result.
-#' @srrstats {G3.1a} Multiplier documentation describes standard-error
-#' calculation from the fitted model covariance matrix and examples show how
-#' users can inspect the resulting estimates.
-#' @srrstats {G5.0} The package includes an example dataset derived from
-#'   publicly available IMF time-series data. The example data have been
-#'   preprocessed solely for illustrative purposes by applying natural
-#'   logarithm transformations to selected variables and creating a COVID-19
-#'   dummy variable. These transformations are documented and are intended
-#'   only to facilitate reproducible examples in the package.
-#' @srrstats {G5.1} The example data used in documentation and tests are
-#' included with the package so users can reproduce examples and test
-#' calculations.
-#' @srrstats {G5.2} The test suite exercises representative successful calls and
-#' selected error conditions for model estimation, multiplier calculation, and
-#' S3 methods.
-#' @srrstats {G5.2a} Diagnostic messages are written to identify the specific
-#' invalid input or unsupported object class encountered by the user.
-#' @srrstats {G5.2b} Tests include error expectations for incompatible object
-#' classes and invalid post-estimation inputs.
-#' @srrstats {G5.3} Tests verify that key returned objects, including fitted
-#' model components and multiplier matrices, have the expected dimensions,
-#' names, and classes.
-#' @srrstats {G5.4} Correctness tests compare selected outputs against expected
-#' structural properties of ARDL and NARDL models, including lag information,
-#' long-run coefficients, and multiplier matrices.
-#' @srrstats {G5.4a} Where exact external reference values are not available,
-#' tests use simple deterministic cases and expected object properties to verify
-#' implementation behaviour.
-#' @srrstats {G5.4b} Validation work compares package results with established
-#' ARDL and NARDL software workflows where comparable outputs are available.
-#' @srrstats {G5.4c} Published ARDL and NARDL formulae provide the basis for the
-#' implemented coefficient transformations and dynamic multiplier recursion.
-#' @srrstats {G5.5} Tests involving simulated or random inputs set a random seed
-#' before execution.
-#' @srrstats {G5.6} Parameter-recovery checks are implemented through
-#' deterministic model examples and comparisons of estimated quantities with
-#' expected algebraic relationships.
-#' @srrstats {G5.6a} Numeric tests use tolerances where floating-point
-#' arithmetic or regression estimation makes exact equality inappropriate.
-#' @srrstats {G5.6b} The core estimation functions are deterministic for a fixed
-#' data set and model specification, so repeated seeds are not required for
-#' standard tests.
-#' @srrstats {G5.7} Tests examine behaviour across different model
-#' specifications, including linear, short-run asymmetric, long-run asymmetric,
-#' and fully asymmetric cases.
-#' @srrstats {G5.8} Edge-condition tests check that invalid object classes and
-#' unsupported inputs produce clear errors rather than silent failures.
-#' @srrstats {G5.8a} Zero-length or insufficient model inputs are rejected
-#' through the model-preparation and estimation checks.
-#' @srrstats {G5.8b} Unsupported non-numeric model variables are not valid
-#' inputs for the regression calculations and are expected to fail before
-#' estimation.
-#' @srrstats {G5.8c} Degenerate input cases are handled through the underlying
-#' regression and model-validation workflow.
-#' @srrstats {G5.8d} Model specifications outside the estimable sample size or
-#' lag structure are rejected by estimation and lag-selection routines.
-#' @srrstats {G5.9} The \code{bootstrap()} function tests for expected
-#' stochastic behaviour: confidence intervals are stable under both trivial
-#' noise perturbations (G5.9a) and different random seeds (G5.9b), as verified
-#' in \code{tests/testthat/test-bootstrap-noise.R}.
-#' @srrstats {G5.9a} Adding noise at the scale of \code{.Machine$double.eps} to
-#' input data does not meaningfully change the dynamic multiplier estimates or
-#' bootstrap confidence intervals produced by \code{bootstrap()}.
-#' @srrstats {G5.9b} The \code{bootstrap()} function accepts a \code{seed}
-#' argument passed to \code{set.seed()} before resampling; running under
-#' different random seeds does not meaningfully change results, and the same
-#' seed reproduces identical output, as tested in
-#' \code{tests/testthat/test-bootstrap-noise.R}.
-#' @srrstats {TS1.0} The package accepts time-ordered regression data and
-#' constructs lagged and differenced variables internally for ARDL and NARDL
-#' estimation.
-#' @srrstats {TS1.1} Function documentation and vignettes describe the accepted
-#' input form for time-series variables used in `kardl` model formulae.
-#' @srrstats {TS1.2} Model-preparation routines check that the supplied
-#' variables can be used to construct the lagged and differenced terms required
-#' by the specification.
-#' @srrstats {TS1.3} The package uses a central preparation workflow to parse
-#' formulae, construct lagged variables, and return a uniform internal model
-#' data structure.
-#' @srrstats {TS1.4} Observational order is preserved during lag and difference
-#' construction so that the dynamic structure corresponds to the input time
-#' ordering.
-#' @srrstats {TS1.5} Lag construction assumes that rows are supplied in the
-#' intended chronological order, and examples document this ordering
-#' requirement.
-#' @srrstats {TS1.6} Users are expected to sort data before estimation;
-#' violations of chronological ordering would change the constructed lags and
-#' therefore the estimated dynamic model.
-#' @srrstats {TS1.8} The package works with ordered observations rather than
-#' calendar arithmetic, so period interpretation is determined by the frequency
-#' and ordering of the user-supplied data.
-#' @srrstats {TS2.0} ARDL estimation assumes a regular ordered sequence after
-#' preprocessing; missing observations created by lagging are handled explicitly
-#' in the model sample.
-#' @srrstats {TS2.1} Missing-data handling is documented as part of model
-#' preparation and estimation rather than as a separate imputation system.
-#' @srrstats {TS2.1a} Inputs that cannot form an estimable model after
-#' missing-value handling generate errors through the estimation workflow.
-#' @srrstats {TS2.1b} Structurally missing observations caused by lagging and
-#' differencing are removed from the fitted sample.
-#' @srrstats {TS2.1c} The package does not impute missing time-series
-#' observations because that would impose additional assumptions not inherent
-#' in ARDL estimation.
-#' @srrstats {TS2.2} The documentation discusses stationarity requirements in
-#' the context of ARDL bounds testing and the usual I(0) and I(1)
-#' integration-order framework.
-#' @srrstats {TS2.3} Vignettes and function documentation explain that ARDL
-#' bounds testing is intended for variables integrated of order zero or one,
-#' not for I(2) processes.
-#' @srrstats {TS2.4} Users are expected to assess integration order before
-#' applying bounds-test interpretations, and the documentation states these
-#' modelling assumptions.
-#' @srrstats {TS2.4a} The package reports model diagnostics and test results to
-#' help users assess the fitted dynamic specification.
-#' @srrstats {TS2.4b} Users can transform variables before modelling, including
-#' differencing, logs, or asymmetric partial sums when appropriate for the
-#' research design.
-#' @srrstats {TS2.5} The package does not compute autocovariance matrices as
-#' primary outputs; lag order and model sample information are stored in the
-#' fitted object.
-#' @srrstats {TS2.6} The package does not compute autocovariance matrices with
-#' physical units; time interpretation follows the user's ordered data.
-#' @srrstats {TS4.0} Fitted models and post-estimation results are returned as
-#' classed objects with dedicated print, summary, plot, and extraction methods.
-#' @srrstats {TS4.0a} The package returns model-specific objects rather than
-#' converting outputs back to the original data class.
-#' @srrstats {TS4.0b} Return values use explicit classes such as `kardl_lm`,
-#' `kardl_mplier`, and related summary classes.
-#' @srrstats {TS4.1} Units are not inferred or altered by the package;
-#' coefficient and multiplier interpretation follows the units of the
-#' user-supplied variables.
-#' @srrstats {TS4.2} Documentation describes the list components and classes
-#' returned by fitted model, long-run, test, and multiplier functions.
-#' @srrstats {TS4.3} Dynamic multiplier outputs include the horizon index so
-#' that multiplier paths can be interpreted over the modelled time steps.
-#' @srrstats {TS4.4} The package does not automatically transform forecast
-#' data; any transformations applied by the user remain part of the model
-#' interpretation.
-#' @srrstats {TS4.5} The package documents coefficient and multiplier
-#' interpretation rather than providing automatic back-transformation of
-#' user-transformed data.
-#' @srrstats {TS4.5a} Users who transform variables before estimation are
-#' responsible for interpreting or back-transforming results according to their
-#' research design.
-#' @srrstats {TS4.5b} Examples show estimation and multiplier calculation on the
-#' scale of the variables supplied to the model.
-#' @srrstats {TS4.5c} Limitations of interpreting transformed variables are
-#' discussed through the model documentation and vignettes.
-#' @srrstats {TS5.0} The package implements plot methods for classed outputs,
-#' including long-run results and dynamic multiplier objects.
-#' @srrstats {TS5.1} Dynamic multiplier plots label the horizontal axis as the
-#' horizon or time-step index.
-#' @srrstats {TS5.2} The horizon or time-step variable is plotted on the
-#' horizontal axis in dynamic multiplier visualisations.
-#' @srrstats {TS5.3} Multiplier plots display the horizon index used in the
-#' model output, with interpretation tied to the data frequency supplied by the
-#' user.
-#' @srrstats {TS5.5} Plot methods operate on computed model and multiplier
-#' outputs after missing-value handling in the fitted object.
-
+#' @srrstats {G2.3} For univariate character input, restrict values to expected
+#'   options and handle or document case sensitivity.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#'
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#'
+#' @srrstats {G2.3b} Either use tolower() or equivalent to ensure input of
+#'   character parameters is not case dependent, or explicitly document that
+#'   parameters are strictly case-sensitive.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#'
+#' @srrstats {G2.4} Provide appropriate mechanisms to convert between different
+#'   data types.
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#'
+#' @srrstats {G2.4a} Provide explicit conversion to integer via as.integer().
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#'
+#' @srrstats {G2.4b} Provide explicit conversion to continuous via as.numeric().
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#'
+#' @srrstats {G2.4c} Provide explicit conversion to character via as.character()
+#'   (and not paste or paste0).
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#'
+#' @srrstats {G2.6} Software which accepts one-dimensional input should ensure
+#'   values are appropriately pre-processed regardless of class structures.
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#'
+#' @srrstats {G2.7} Software should accept as input as many of the standard
+#'   tabular forms as possible, including extension to domain-specific forms.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {G2.8} Software should provide appropriate conversion or dispatch
+#'   routines as part of initial pre-processing to ensure that all other
+#'   sub-functions of a package receive inputs of a single defined class or
+#'   type.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {G2.9} Software should issue diagnostic messages for type
+#'   conversion in which information is lost or added.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {G2.10} Software should ensure that extraction or filtering of
+#'   single columns from tabular inputs should not presume any particular
+#'   default behaviour, and should ensure all column-extraction operations
+#'   behave consistently regardless of the class of tabular data used as input.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {G2.11} Software should ensure that data.frame-like tabular objects
+#'   which have columns which do not themselves have standard class attributes
+#'   (typically, vector) are appropriately processed, and do not error without
+#'   reason.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {G2.12} Software should ensure that data.frame-like tabular objects
+#'   which have list columns ensure that those columns are appropriately
+#'   pre-processed either through being removed, converted to equivalent vector
+#'   columns where appropriate, or some other appropriate treatment such as an
+#'   informative error.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {G2.13} Statistical Software should implement appropriate checks
+#'   for missing data as part of initial pre-processing prior to passing data to
+#'   analytic algorithms.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G2.14} Where possible, all functions should provide options for
+#'   users to specify how to handle missing (NA) data.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G2.14a} Provide an option to error on missing data.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G2.14b} Provide an option to ignore missing data with default
+#'   warnings or messages issued.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G2.14c} Provide an option to replace missing data with
+#'   appropriately imputed values.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G2.15} Functions should never assume non-missingness, and should
+#'   never pass data with potential missing values to any base routines with
+#'   default na.rm = FALSE-type parameters.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G2.16} All functions should also provide options to handle
+#'   undefined values (e.g., NaN, Inf and -Inf), including potentially ignoring
+#'   or removing such values.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G3.0} Statistical software should never compare floating point
+#'   numbers for equality. All numeric equality comparisons should either ensure
+#'   that they are made between integers, or use appropriate tolerances for
+#'   approximate equality.
+#' Evidence: R/; tests/testthat/.
+#'
+#' @srrstats {G3.1} Statistical software which relies on covariance calculations
+#'   should enable users to choose between different algorithms for calculating
+#'   covariances, and should not rely solely on covariances from the stats::cov
+#'   function.
+#' Evidence: R/longrun.R; R/tests.R; R/multipliers.R.
+#'
+#' @srrstats {G3.1a} The ability to use arbitrarily specified covariance methods
+#'   should be documented (typically in examples or vignettes).
+#' Evidence: R/longrun.R; R/tests.R; R/multipliers.R.
+#'
+#' @srrstats {G5.0} Included Seatbelts/IMF examples and inline fixed-seed data
+#'   generators are available with the package/test sources. Known numerical
+#'   properties are checked only in the named tests.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-bootstrap-inference.R; data/imf_example_data.rda.
+#'
+#' @srrstats {G5.1} Included Seatbelts/IMF examples and inline fixed-seed data
+#'   generators are available with the package/test sources. Known numerical
+#'   properties are checked only in the named tests.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-bootstrap-inference.R; data/imf_example_data.rda.
+#'
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#'
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#'
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#'
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+#'
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected maintained tests. These
+#'   checks are distinct from the revision project's published-table,
+#'   recovery/coverage and bounded cross-implementation studies described in
+#'   inst/VALIDATION.md; no all-specification correctness or calibration
+#'   guarantee follows.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R; inst/VALIDATION.md.
+#'
+#' @srrstats {G5.4b} For new implementations of existing methods, correctness
+#'   tests should include tests against previous implementations, either
+#'   explicitly calling them or using stored outputs.
+#' Evidence: inst/VALIDATION.md;
+#'   ../revision-evidence/nardl-matched-benchmark/benchmark.md;
+#'   ../revision-evidence/nardl-constrained-mapping/benchmark.md.
+#'
+#' @srrstats {G5.4c} Where applicable, stored values may be drawn from published
+#'   paper outputs when code from original implementations is not available.
+#' Evidence: data-raw/README.md; tests/testthat/test-pss-published-tables.R;
+#'   tests/testthat/test-narayan-published-tables.R.
+#'
+#' @srrstats {G5.5} Correctness tests should be run with a fixed random seed.
+#' Evidence: tests/testthat/test-multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G5.6} Parameter recovery tests should test that the implementation
+#'   produces expected results given data with known properties.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
+#'
+#' @srrstats {G5.6a} Parameter recovery tests should generally be expected to
+#'   succeed within a defined tolerance rather than recovering exact values.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
+#'
+#' @srrstats {G5.6b} Parameter recovery tests should be run with multiple random
+#'   seeds when either data simulation or the algorithm contains a random
+#'   component.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
+#'
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
+#'
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G5.8a} Edge condition tests should cover zero-length data.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G5.8b} Edge condition tests should cover data of unsupported types
+#'   (e.g., character or complex numbers in functions designed only for numeric
+#'   data).
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G5.8c} Edge condition tests should cover data with all-NA fields
+#'   or columns or all identical fields or columns.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G5.8d} Edge condition tests should cover data outside the scope of
+#'   the algorithm (for example, data with more columns than observations).
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#'
+#' @srrstats {G5.9} A machine-epsilon relative perturbation check compares one
+#'   fixed Seatbelts specification and its bootstrap output. No global
+#'   robustness guarantee is inferred.
+#' Evidence: tests/testthat/test-multipliers.R.
+#'
+#' @srrstats {G5.9a} A machine-epsilon relative perturbation check compares one
+#'   fixed Seatbelts specification and its bootstrap output. No global
+#'   robustness guarantee is inferred.
+#' Evidence: tests/testthat/test-multipliers.R.
+#'
+#' @srrstats {G5.9b} Running under different random seeds or initial conditions
+#'   does not meaningfully change results.
+#' Evidence: tests/testthat/test-multipliers.R.
+#'
+#' @srrstats {TS1.0} Time Series Software should use and rely on explicit class
+#'   systems developed for representing time series data, and should not permit
+#'   generic, non-time-series input.
+#' Evidence: R/prepare.R.
+#'
+#' @srrstats {TS1.1} Documented ts and tabular inputs pass through prepare(),
+#'   which normalizes the internal series representation. This does not
+#'   establish calendar-gap or arbitrary input-class support.
+#' Evidence: R/prepare.R; R/kardl.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {TS1.2} Time Series Software should implement validation routines
+#'   to confirm that inputs are of acceptable classes (or represented in
+#'   otherwise appropriate ways for software which does not use class systems).
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {TS1.3} Documented ts and tabular inputs pass through prepare(),
+#'   which normalizes the internal series representation. This does not
+#'   establish calendar-gap or arbitrary input-class support.
+#' Evidence: R/prepare.R; R/kardl.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {TS1.4} The pre-processing function should maintain all time- or
+#'   date-based components or attributes of input data.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {TS1.5} The software should ensure strict ordering of the time,
+#'   frequency, or equivalent ordering index variable.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {TS1.6} Any violations of ordering should be caught in the
+#'   pre-processing stages of all functions.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#'
+#' @srrstats {TS1.7} Accept inputs defined via the units package for attributing
+#'   SI units to R vectors.
+#' Evidence: R/prepare.R.
+#'
+#' @srrstats {TS1.8} Lag/horizon units are observation periods; chronology and
+#'   data frequency are caller responsibilities. Calendar arithmetic and
+#'   irregular-calendar inference are not supplied.
+#' Evidence: R/kardl.R; R/multipliers.R; vignettes/intro.Rmd.
+#'
+#' @srrstats {TS2.0} Time Series Software which presumes or requires regular
+#'   data should only allow explicit missing values, and should issue
+#'   appropriate diagnostic messages, potentially including errors, in response
+#'   to any implicit missing values.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R.
+#'
+#' @srrstats {TS2.1} Where possible, all functions should provide options for
+#'   users to specify how to handle missing data.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R.
+#'
+#' @srrstats {TS2.1a} Provide an option to error on missing data.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R.
+#'
+#' @srrstats {TS2.1b} Provide an option to warn or ignore missing data, and
+#'   proceed to analyse irregular data, ensuring that results from function
+#'   calls with regular yet missing data return identical values to submitting
+#'   equivalent irregular data with no missing values.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R.
+#'
+#' @srrstats {TS2.1c} Provide an option to replace missing data with
+#'   appropriately imputed values.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R.
+#'
+#' @srrstats {TS2.2} Consider stationarity of all relevant moments - typically
+#'   first (mean) and second (variance) order, or otherwise document why such
+#'   consideration may be restricted to lower orders only.
+#' Evidence: R/kardl.R; R/tests.R; vignettes/intro.Rmd.
+#'
+#' @srrstats {TS2.3} The scope help documents I(0)/I(1), exclusion of I(2) for
+#'   the relevant bounds procedure, residual/stability assumptions and
+#'   conditional interpretation. It does not automatically verify them.
+#' Evidence: R/kardl.R; R/tests.R; vignettes/intro.Rmd.
+#'
+#' @srrstats {TS2.4} Implement appropriate checks for all relevant forms of
+#'   stationarity, and either issue diagnostic messages/warnings or
+#'   enable/advise on appropriate transformations.
+#' Evidence: R/kardl.R; R/tests.R; vignettes/intro.Rmd.
+#'
+#' @srrstats {TS2.4a} Issue diagnostic messages or warnings for stationarity
+#'   checks.
+#' Evidence: R/kardl.R; R/tests.R; vignettes/intro.Rmd.
+#'
+#' @srrstats {TS2.4b} Enable or advise on appropriate transformations to ensure
+#'   stationarity.
+#' Evidence: R/kardl.R; R/tests.R; vignettes/intro.Rmd.
+#'
+#' @srrstats {TS4.0} Results use documented kardl_lm, kardl_longrun,
+#'   kardl_mplier, kardl_boot and test classes with extraction methods.
+#'   Returning the input data class is not required for the chosen alternative.
+#' Evidence: R/extract.R; R/kardl.R; R/longrun.R; R/multipliers.R;
+#'   tests/testthat/test-extract.R.
+#'
+#' @srrstats {TS4.0b} Results use documented kardl_lm, kardl_longrun,
+#'   kardl_mplier, kardl_boot and test classes with extraction methods.
+#'   Returning the input data class is not required for the chosen alternative.
+#' Evidence: R/extract.R; R/kardl.R; R/longrun.R; R/multipliers.R;
+#'   tests/testthat/test-extract.R.
+#'
+#' @srrstats {TS4.1} Any units included as attributes of input data should also
+#'   be included within return values.
+#' Evidence: R/extract.R; R/multipliers.R; R/prepare.R.
+#'
+#' @srrstats {TS4.2} Results use documented kardl_lm, kardl_longrun,
+#'   kardl_mplier, kardl_boot and test classes with extraction methods.
+#'   Returning the input data class is not required for the chosen alternative.
+#' Evidence: R/extract.R; R/kardl.R; R/longrun.R; R/multipliers.R;
+#'   tests/testthat/test-extract.R.
+#'
+#' @srrstats {TS4.3} Return values should explicitly include all appropriate
+#'   units and/or time scales.
+#' Evidence: R/extract.R; R/multipliers.R; R/prepare.R.
+#'
+#' @srrstats {TS5.0} Implement default plot methods for any implemented class
+#'   system.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+#'
+#' @srrstats {TS5.1} Multiplier plots use the horizon index on the horizontal
+#'   axis. Calendar/frequency-specific automatic axis units are a separate
+#'   unresolved requirement.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+#'
+#' @srrstats {TS5.2} Multiplier plots use the horizon index on the horizontal
+#'   axis. Calendar/frequency-specific automatic axis units are a separate
+#'   unresolved requirement.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+#'
+#' @srrstats {TS5.3} Ensure that units of the time, frequency, or index variable
+#'   are printed by default on the axis.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+#'
+#' @srrstats {TS5.5} Provide options to determine whether plots of data with
+#'   missing values should generate continuous or broken lines.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+#'
 #' @noRd
 NULL
 
 #' NA_standards
 #'
-#' Non-applicable srr standards for kardl.
+#' Requirements outside the implemented workflow or alternative output design.
 #'
-#' @srrstatsNA {G4.0} The package does not write statistical outputs to local
-#' files; users receive R objects that can be saved with standard R tools if
-#' needed.
-#' @srrstatsNA {G5.10} The package test suite does not require long-running
-#' extended tests beyond the standard `testthat` workflow.
-#' @srrstatsNA {G5.11} The package tests use included data and do not require
-#' external large data downloads.
-#' @srrstatsNA {G5.11a} The package does not download external test data, so
-#' failed downloads are not part of the testing workflow.
-#' @srrstatsNA {G5.12} No special platform, memory, runtime, or manual-
-#' inspection requirements are needed for extended tests.
-#' @srrstatsNA {TS1.7} The package does not use `units` objects; time-series
-#' interpretation is based on ordered observations and user-supplied variable
-#' scales.
-#' @srrstatsNA {TS3.0} The package estimates ARDL and NARDL models and computes
-#' dynamic multipliers; it does not implement out-of-sample forecast intervals.
-#' @srrstatsNA {TS3.1} Forecast-error widening tests are not applicable because
-#' the package does not produce forecast distributions.
-#' @srrstatsNA {TS3.2} Forecast-error drivers are not documented because
-#' forecasting is outside the package scope.
-#' @srrstatsNA {TS3.3} Forecast trimming is not applicable because the package
-#' does not generate forecasts with error margins.
-#' @srrstatsNA {TS3.3a} The package does not provide forecast-error examples or
-#' trimming procedures.
-#' @srrstatsNA {TS3.3b} The package does not include explicit forecast trimming
-#' because it does not implement forecasting.
-#' @srrstatsNA {TS4.6} The package does not return forecast distributions or
-#' prediction intervals.
-#' @srrstatsNA {TS4.6a} Distribution objects are not applicable because the
-#' package does not implement probabilistic forecasting.
-#' @srrstatsNA {TS4.6b} Forecast means and forecast standard errors are not
-#' returned because forecasting is outside the package scope.
-#' @srrstatsNA {TS4.6c} General forecast-error measures are not returned because
-#' the package is focused on estimation and post-estimation multipliers.
-#' @srrstatsNA {TS4.7} Distinguishing fitted and forecast values is not
-#' applicable because the package does not return forecast objects.
-#' @srrstatsNA {TS4.7a} Forecast-only outputs are not produced by the package.
-#' @srrstatsNA {TS4.7b} Separate model and forecast output lists are not
-#' produced by the package.
-#' @srrstatsNA {TS4.7c} Combined observed and forecast data objects are not
-#' produced by the package.
-#' @srrstatsNA {TS5.4} The package does not implement frequency-domain or
-#' spectral visualisation, so frequency-axis conventions are not applicable.
-#' @srrstatsNA {TS5.6} Forecast distributional limits are not plotted because
-#' the package does not implement forecast plots.
-#' srrstatsNA {TS5.7} The package does not implement forecast visualisation,
-#' so forecast plotting conventions are not applicable.
-#' @srrstatsNA {TS5.8} The package does not implement forecast visualisation,
-#' so forecast visualisation conventions are not applicable.
+#' @srrstatsNA {G1.6} No numerical accuracy, speed or scaling advantage over
+#'   another implementation is claimed. Documentation comparisons are not
+#'   numerical performance benchmarks. Reassess if comparative performance
+#'   claims are added.
+#' Evidence: README.md; ../manuscript/article.Rnw.
+#'
+#' @srrstatsNA {G2.4d} The supported econometric input contract is numeric
+#'   series and explicit numeric dummy controls, not factor conversion or
+#'   ordered-factor response modelling. This is not a claim that every
+#'   unsupported factor is rejected clearly.
+#' Evidence: R/kardl.R; R/prepare.R.
+#'
+#' @srrstatsNA {G2.4e} The supported econometric input contract is numeric
+#'   series and explicit numeric dummy controls, not factor conversion or
+#'   ordered-factor response modelling. This is not a claim that every
+#'   unsupported factor is rejected clearly.
+#' Evidence: R/kardl.R; R/prepare.R.
+#'
+#' @srrstatsNA {G2.5} The supported econometric input contract is numeric series
+#'   and explicit numeric dummy controls, not factor conversion or
+#'   ordered-factor response modelling. This is not a claim that every
+#'   unsupported factor is rejected clearly.
+#' Evidence: R/kardl.R; R/prepare.R.
+#'
+#' @srrstatsNA {G4.0} Public estimation/post-estimation APIs return R objects
+#'   rather than writing statistical-result files. User/revision scripts that
+#'   save outputs do not add a package file-export API.
+#' Evidence: NAMESPACE; R/extract.R.
+#'
+#' @srrstatsNA {G5.4a} This revision implements existing methods; the exception
+#'   for novel methods without a reference implementation is not invoked to
+#'   replace cross-implementation validation.
+#' Evidence: README.md.
+#'
+#' @srrstatsNA {G5.10} No separate extended package-test facility or downloaded
+#'   package-test assets is supplied. External manuscript/revision scripts are
+#'   not an extended package-test framework. Reassess when such a facility is
+#'   added.
+#' Evidence: tests/testthat.R; tests/testthat/; .Rbuildignore.
+#'
+#' @srrstatsNA {G5.11} No separate extended package-test facility or downloaded
+#'   package-test assets is supplied. External manuscript/revision scripts are
+#'   not an extended package-test framework. Reassess when such a facility is
+#'   added.
+#' Evidence: tests/testthat.R; tests/testthat/; .Rbuildignore.
+#'
+#' @srrstatsNA {G5.11a} No separate extended package-test facility or downloaded
+#'   package-test assets is supplied. External manuscript/revision scripts are
+#'   not an extended package-test framework. Reassess when such a facility is
+#'   added.
+#' Evidence: tests/testthat.R; tests/testthat/; .Rbuildignore.
+#'
+#' @srrstatsNA {G5.12} No separate extended package-test facility or downloaded
+#'   package-test assets is supplied. External manuscript/revision scripts are
+#'   not an extended package-test framework. Reassess when such a facility is
+#'   added.
+#' Evidence: tests/testthat.R; tests/testthat/; .Rbuildignore.
+#'
+#' @srrstatsNA {TS2.5} The package does not expose temporal auto-covariance
+#'   matrices as inputs or outputs. Coefficient covariance in regression/delta
+#'   inference is distinct from a time-indexed auto-covariance matrix.
+#' Evidence: R/longrun.R; R/tests.R.
+#'
+#' @srrstatsNA {TS2.6} The package does not expose temporal auto-covariance
+#'   matrices as inputs or outputs. Coefficient covariance in regression/delta
+#'   inference is distinct from a time-indexed auto-covariance matrix.
+#' Evidence: R/longrun.R; R/tests.R.
+#'
+#' @srrstatsNA {TS3.0} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS3.1} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS3.2} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS3.3} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS3.3a} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS3.3b} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.0a} The package deliberately uses the documented
+#'   class-defined output alternative TS4.0b instead of restoring input data
+#'   classes.
+#' Evidence: R/extract.R; R/kardl.R.
+#'
+#' @srrstatsNA {TS4.4} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.5} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.5a} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.5b} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.5c} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.6} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.6a} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.6b} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.6c} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.7} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.7a} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.7b} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS4.7c} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS5.4} No spectral/frequency-domain visualization is
+#'   implemented; horizon plots are in the observation-period domain.
+#' Evidence: R/print.R; R/multipliers.R.
+#'
+#' @srrstatsNA {TS5.6} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS5.7} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
+#'
+#' @srrstatsNA {TS5.8} No package forecasting distribution/forecast-plot API is
+#'   supplied. Conditional multiplier paths and signed-contrast intervals are
+#'   not forecasts. Inherited lm prediction does not supply a documented
+#'   time-series forecasting workflow.
+#' Evidence: NAMESPACE; R/multipliers.R; R/print.R.
 #'
 #' @noRd
 NULL

@@ -26,8 +26,12 @@ mplier(kardl_model, horizon = 80, min_prob = 0, ...)
 
 - horizon:
 
-  Integer. Number of periods ahead for which dynamic multipliers are
-  computed.
+  Non-negative integer. Last response period to compute; output includes
+  periods `0:horizon` (`horizon + 1` rows). The default is `80`
+  observation periods, retained for compatibility. It is a fixed
+  computational window, not a convergence criterion. Choose an explicit
+  horizon for the data frequency and question, and extend it to assess
+  convergence for persistent fitted dynamics.
 
 - min_prob:
 
@@ -53,11 +57,30 @@ A list of class `kardl_mplier` containing:
 
 - **lambda**: Matrix of short-run dynamic coefficients.
 
-- **horizon**: Forecast horizon used.
+- **horizon**: Last response period computed.
 
 - **vars**: Extracted model variable structure.
 
 ## Details
+
+For a two-stage
+[`ecm()`](https://karamelikli.github.io/kardl/reference/ecm.md) fit, the
+error-correction residual is expanded using the stored first-stage
+regression and the fitted adjustment coefficient. The resulting paths
+describe that fitted two-stage ECM; `min_prob` must be zero for these
+objects. The negative-component path reports the response to a unit
+decrease; `_dif` is the positive path plus this signed negative path. No
+interval inference is performed by `mplier()`.
+
+Horizon length depends on persistence as well as lag order. For the
+stable model \\y_t = \phi y\_{t-1} + (1-\phi)x_t + u_t\\, a permanent
+unit increase in \\x\\ from period zero has response \\m_h =
+1-\phi^{h+1}\\ and long-run limit one. At \\\phi=0.99\\, about 44.3
+percent of the adjustment remains at period 80; at \\\phi=0.5\\ the
+remaining gap is negligible. Thus even a first-order model can require a
+long horizon. A longer horizon cannot make unstable dynamics converge.
+Periods follow the observation frequency: 12 periods are one year for
+monthly observations and three years for quarterly data.
 
 The asymmetry structure is determined internally:
 
@@ -96,25 +119,57 @@ also allows users to set a minimum p-value threshold for including
 coefficients in the calculation, providing flexibility in focusing on
 statistically significant effects.
 
-The function constructs dynamic multipliers based on the recursive
-relationship:
+For each component, let \\g_h\\ be the level response to a one-period
+unit change in that component, holding the conditioning paths fixed. The
+level-form distributed-lag coefficients \\\lambda_h\\ and autoregressive
+coefficients \\\omega_j\\ give \$\$g_h = \lambda_h +
+\sum\_{j=1}^{\min(h,p_y)} \omega_j g\_{h-j}, \qquad M_h =
+\sum\_{s=0}^{h} g_s.\$\$ Here \\p_y\\ is the number of level-form
+dependent lags, \\\lambda_h=0\\ beyond the distributed-lag order, and
+the autoregressive sum is empty at \\h=0\\. The implementation first
+computes \\g_h\\, then cumulatively sums it to obtain the
+permanent-unit-change response \\M_h\\. This distinguishes the impulse
+recursion from the cumulative path returned to users.
 
-\$\$ \psi\_{h}^{+} = \sum\_{i=0}^{h} \frac{\partial y\_{t+i}}{\partial
-x\_{t}^{+}}, \quad \psi\_{h}^{-} = \sum\_{i=0}^{h} \frac{\partial
-y\_{t+i}}{\partial x\_{t}^{-}} \$\$
+For asymmetric regressors, the positive path is \\M_h^+\\; the displayed
+negative path is \\-M_h^-\\, the response to a unit decrease. The `_dif`
+path equals \\M_h^+-M_h^-\\. Stable unfiltered dynamics and a
+well-defined normalization are needed for the derivative paths to
+converge to their corresponding long-run slopes. Coefficient filtering
+through `min_prob` changes the fitted polynomial and is not justified by
+the cited theory as a general inference procedure.
 
-where \\\psi_h^{+}\\ and \\\psi_h^{-}\\ represent cumulative responses
-to positive and negative shocks.
+## Conditional paths and identification
 
-The recursion is defined as:
+These paths propagate a specified regressor change through the fitted
+equation, holding the other conditioning paths fixed. They are not
+identified structural shock responses by default. A policy-rate
+regressor or its signed partial sums do not supply an exogenous
+monetary-policy shock. A causal interpretation requires a separate
+defended identification design; the package does not provide an
+instrumental-variable or jointly identified structural system. See the
+scope section of
+[`kardl`](https://karamelikli.github.io/kardl/reference/kardl.md).
 
-\$\$ \psi_h = \lambda_h + \sum\_{j=1}^{p} \omega_j \psi\_{h-j} \$\$
+## Methodological basis
 
-where \\\lambda_h\\ captures short-run effects and \\\omega_j\\ reflects
-persistence through lagged dependent variables.
+Shin, Yu, and Greenwood-Nimmo (2014) develop asymmetric dynamic
+multipliers and their long-run limits in the NARDL framework. The
+recursion and sign convention above explain how this function represents
+those quantities. The two-stage
+[`ecm()`](https://karamelikli.github.io/kardl/reference/ecm.md)
+extension expands its stored generated residual; it returns paths for
+that fitted equation and does not transfer unrestricted bounds
+distributions or bootstrap coverage to it.
 
-When asymmetry is present, positive and negative shocks are propagated
-separately. Otherwise, the same dynamic path is used.
+## References
+
+Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+cointegration and dynamic multipliers in a nonlinear ARDL framework. In
+R. C. Sickles and W. C. Horrace (eds.), *Festschrift in Honor of Peter
+Schmidt: Econometric Methods and Applications*, pp. 281–314. Springer.
+[doi:10.1007/978-1-4899-8008-3_9](https://doi.org/10.1007/978-1-4899-8008-3_9)
+.
 
 ## See also
 
@@ -152,12 +207,12 @@ kardl_model <- kardl(DriversKilled ~ lasym(PetrolPrice), Seatbelts)
 m <- mplier(kardl_model, horizon = 40, min_prob = 0)
 head(kardl_extract(m, "multipliers"))
 #>      h PetrolPrice_POS PetrolPrice_NEG PetrolPrice_dif
-#> [1,] 0       -395.0500        395.0500               0
-#> [2,] 1       -593.0817        593.0817               0
-#> [3,] 2       -668.0545        668.0545               0
-#> [4,] 3       -659.7015        659.7015               0
-#> [5,] 4       -593.6678        593.6678               0
-#> [6,] 5       -531.0524        531.0524               0
+#> [1,] 0       -395.0500        395.0500         0.00000
+#> [2,] 1       -593.0817        506.8817       -86.20002
+#> [3,] 2       -668.0545        531.3470      -136.70750
+#> [4,] 3       -659.7015        502.3594      -157.34210
+#> [5,] 4       -593.6678        436.4016      -157.26621
+#> [6,] 5       -531.0524        388.2011      -142.85122
 plot(m)
 
 

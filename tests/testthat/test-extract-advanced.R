@@ -1,8 +1,16 @@
 #' Additional comprehensive tests for extract methods
 #'
-#' @srrstats {G5.2} Tests exercise all extraction paths and error conditions
-#' @srrstats {G5.3} Tests verify all component types and edge cases
-#' @srrstats {G5.4a} Tests handle NULL and missing components
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+
 
 test_that("kardl_extract.kardl_symmetric handles all component combinations", {
   kardl_reset()

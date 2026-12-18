@@ -23,7 +23,7 @@ objects."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">kardl</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -190,6 +190,10 @@ one of:</p><ul><li><p><strong>multipliers</strong>:  Bootstrapped dynamic multip
 <li><p><strong>replications</strong>:  Number of bootstrap replications.</p></li>
 <li><p><strong>vars</strong>:  Variables included in the bootstrap procedure.</p></li>
 <li><p><strong>horizon</strong>:  Multiplier horizon.</p></li>
+<li><p><strong>draws</strong>: Signed-difference draws by period, variable, and
+replication.</p></li>
+<li><p><strong>bootstrap_info</strong>: Method, seed, runtime, and replication
+accounting.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="components-for-kardl-test-objects">Components for <code>kardl_test</code> objects<a class="anchor" aria-label="anchor" href="#components-for-kardl-test-objects"></a></h2>
@@ -317,11 +321,11 @@ symmetry test results, enabling users to extract specific components
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "NN"</span>
 <span class="r-in"><span><span class="co"># kardl_extract(kardl_model, what = "data")</span></span></span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">kardl_model</span>, what <span class="op">=</span> <span class="st">"start_time"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2026-09-18 11:16:15 +03"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2026-12-18 14:02:38 +03"</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">kardl_model</span>, what <span class="op">=</span> <span class="st">"end_time"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2026-09-18 11:16:15 +03"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2026-12-18 14:02:38 +03"</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">kardl_model</span>, what <span class="op">=</span> <span class="st">"span"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Time difference of 0.002825022 secs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Time difference of 0.002802134 secs</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">kardl_model</span>, what <span class="op">=</span> <span class="st">"opt_lag"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       DriversKilled asyP_PetrolPrice_PP asyN_PetrolPrice_NN     asyP_drivers_PP </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   2                   1                   0                   4 </span>
@@ -338,7 +342,7 @@ symmetry test results, enabling users to extract specific components
 <span class="r-out co"><span class="r-pr">#&gt;</span>     L1.d.asyP_PetrolPrice_PP + L0.d.asyN_PetrolPrice_NN + L0.d.asyP_drivers_PP + </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     L1.d.asyP_drivers_PP + L2.d.asyP_drivers_PP + L3.d.asyP_drivers_PP + </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     L4.d.asyP_drivers_PP + L0.d.asyN_drivers_NN</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5a7fa1df5b30&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5e8430c0c7e0&gt;</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">kardl_model</span>, what <span class="op">=</span> <span class="st">"k"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 17</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">kardl_model</span>, what <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></span>
@@ -388,19 +392,19 @@ symmetry test results, enabling users to extract specific components
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 4            6.221079            77.68728        83.90836      0.07421712</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 5           -7.338373            61.43681        54.09843      0.07541212</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   asyN_drivers_NN   drivers_dif PetrolPrice_CI_upper PetrolPrice_CI_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     -0.07535387  0.0012161619         -2352.949800          -2518.00455</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     -0.08524853  0.0079920489          -335.193323           -466.44350</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     -0.08146087 -0.0225696959           302.096843            -23.46873</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     -0.07468890  0.0030312672           369.427212            -99.46575</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5     -0.07373551  0.0004816077             8.623113           -184.60401</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     -0.07437305  0.0010390648           -96.039434           -191.78185</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     -0.07535387  0.0012161619         -2357.076168          -2513.87818</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     -0.08524853  0.0079920489          -338.474578           -463.16224</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     -0.08146087 -0.0225696959           293.957703            -15.32959</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     -0.07468890  0.0030312672           357.704888            -87.74343</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     -0.07373551  0.0004816077             3.792435           -179.77333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     -0.07437305  0.0010390648           -98.432995           -189.38829</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   drivers_CI_upper drivers_CI_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      0.011152324    -0.0072414082</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      0.003340704    -0.0086973935</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     -0.009304857    -0.0203781998</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      0.021895374     0.0084294684</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      0.007754456     0.0009541362</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      0.002461729    -0.0013641216</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      0.010692481     -0.006781565</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      0.003039751     -0.008396441</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     -0.009581691     -0.020101366</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      0.021558727      0.008766116</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      0.007584448      0.001124144</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      0.002366083     -0.001268475</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">boot_results</span>, what <span class="op">=</span> <span class="st">"level"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 95</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">boot_results</span>, what <span class="op">=</span> <span class="st">"replications"</span><span class="op">)</span></span></span>
@@ -418,28 +422,29 @@ symmetry test results, enabling users to extract specific components
 <span class="r-out co"><span class="r-pr">#&gt;</span>         t </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -9.917541 </span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"method"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Pesaran-Shin-Smith (PSS) Bounds t-test for cointegration"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "PSS auxiliary t-bounds statistic on the lagged dependent level"</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"alternative"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Cointegrating relationship exists"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "The lagged-dependent-level coefficient is negative"</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"data.name"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "model"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "kardl_model"</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"sample.size"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 191</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 186</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"hypotheses"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hypotheses:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: Coef(L1.DriversKilled) = 0 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> H1: Coef(L1.DriversKilled) ≠ 0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> H1: Coef(L1.DriversKilled) &lt; 0 </span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"var_names"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "L1.DriversKilled"</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"k"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 4</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 192</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 186</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"sig"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "auto"</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_results</span>, what <span class="op">=</span> <span class="st">"notes"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Automatic deterministic case 3 uses the fitted intercept/generated-trend convention; it does not select restricted deterministic hypotheses or verify their economic suitability."                                                                                                                                                                                                                   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2] "Partial-sum specification: table k = 4 counts included regressor-level columns (excluding y and deterministic controls); a long-run positive/negative pair counts twice, short-run-only asymmetry does not. This is the package's lookup convention, not specification-specific PSS/Narayan calibration. The joint level test does not test separate cointegrating relationships for the components."</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Examples of extracting components from a kardl_test_summary object</span></span></span>
 <span class="r-in"><span><span class="va">test_summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">test_results</span><span class="op">)</span></span></span>
@@ -451,12 +456,12 @@ symmetry test results, enabling users to extract specific components
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_summary</span>, what <span class="op">=</span> <span class="st">"variables"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "L1.DriversKilled"</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_summary</span>, what <span class="op">=</span> <span class="st">"decision"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Reject H0 → Cointegration (at 1% level)"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Reject H0: the tested restriction is rejected; a cointegration conclusion requires the remaining testing sequence and assumptions. (1% level)"</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_summary</span>, what <span class="op">=</span> <span class="st">"hypotheses"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hypotheses:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: Coef(L1.DriversKilled) = 0 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> H1: Coef(L1.DriversKilled) ≠ 0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> H1: Coef(L1.DriversKilled) &lt; 0 </span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_summary</span>, what <span class="op">=</span> <span class="st">"numeric_decision"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_summary</span>, what <span class="op">=</span> <span class="st">"significance_level"</span><span class="op">)</span></span></span>
@@ -470,7 +475,8 @@ symmetry test results, enabling users to extract specific components
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_summary</span>, what <span class="op">=</span> <span class="st">"k"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 4</span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">test_summary</span>, what <span class="op">=</span> <span class="st">"notes"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Automatic deterministic case 3 uses the fitted intercept/generated-trend convention; it does not select restricted deterministic hypotheses or verify their economic suitability."                                                                                                                                                                                                                   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2] "Partial-sum specification: table k = 4 counts included regressor-level columns (excluding y and deterministic controls); a long-run positive/negative pair counts twice, short-run-only asymmetry does not. This is the package's lookup convention, not specification-specific PSS/Narayan calibration. The joint level test does not test separate cointegrating relationships for the components."</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Examples of extracting components from a kardl_symmetric object</span></span></span>
 <span class="r-in"><span><span class="va">symmetry_results</span> <span class="op">&lt;-</span> <span class="fu"><a href="symmetrytest.html">symmetrytest</a></span><span class="op">(</span><span class="va">kardl_model</span><span class="op">)</span></span></span>
@@ -485,12 +491,12 @@ symmetry test results, enabling users to extract specific components
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variable: PetrolPrice </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: - Coef(L1.asyP_PetrolPrice_PP)/Coef(L1.DriversKilled) = - Coef(L1.asyN_PetrolPrice_NN)/Coef(L1.DriversKilled) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> H1: At least one coefficient differs from zero. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> H1: The positive and negative long-run multipliers differ. </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variable: drivers </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: - Coef(L1.asyP_drivers_PP)/Coef(L1.DriversKilled) = - Coef(L1.asyN_drivers_NN)/Coef(L1.DriversKilled) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> H1: At least one coefficient differs from zero. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> H1: The positive and negative long-run multipliers differ. </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">symmetry_results</span>, what <span class="op">=</span> <span class="st">"short_wald_summary"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Short-run:</span>
@@ -608,7 +614,7 @@ symmetry test results, enabling users to extract specific components
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variable: PetrolPrice </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: - Coef(L1.asyP_PetrolPrice_PP)/Coef(L1.DriversKilled) = - Coef(L1.asyN_PetrolPrice_NN)/Coef(L1.DriversKilled) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> H1: At least one coefficient differs from zero. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> H1: The positive and negative long-run multipliers differ. </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu">kardl_extract</span><span class="op">(</span><span class="va">symmetry_results</span>,</span></span>
 <span class="r-in"><span>  what <span class="op">=</span> <span class="st">"short_hypotheses"</span>,</span></span>

@@ -21,6 +21,37 @@ This function allows users to set options for the kardl package. Users can
 specify named arguments to set options or call the function without arguments
 to retrieve all current settings.
 }
+\section{Lag and difference notation}{
+
+Set \code{lag_notation} to one of the following case-sensitive values.
+The setting is read when a fitted model or summary is printed, so it applies
+to summaries made before the setting changed. It also applies to printed
+long-run coefficients and bounds and symmetry hypotheses.
+
+| Setting | First lag | First difference | Difference at t-1 | Difference at
+t-2 |
+| --- | --- | --- | --- | --- |
+| \code{"kardl"} (default) | \code{L1.x} | \code{L0.d.x} | \code{L1.d.x} | \code{L2.d.x} |
+| \code{"dynlm"} | \code{L(x, 1)} | \code{d(x)} | \code{L(d(x), 1)} | \code{L(d(x), 2)} |
+| \code{"eviews"} | \code{x(-1)} | \code{D(x)} | \code{D(x(-1))} | \code{D(x(-2))} |
+| \code{"stata"} | \code{L.x} | \code{D.x} | \code{LD.x} | \code{L2D.x} |
+| \code{"math"} | \code{x[t-1]} | \eqn{\Delta\mathrm{x[t]}}{Δx[t]} |
+\eqn{\Delta\mathrm{x[t-1]}}{Δx[t-1]} | \eqn{\Delta\mathrm{x[t-2]}}{Δx[t-2]} |
+
+The styles follow \href{https://cran.r-project.org/package=dynlm}{dynlm formula and coefficient notation}, \href{https://www.eviews.com/help/helpintro.html}{EViews expression notation}
+with uppercase \code{D}, and \href{https://www.stata.com/manuals/u.pdf}{Stata time-series operator syntax} in its uppercase canonical form.
+The mathematical style uses UTF-8 Greek capital delta (U+0394). In
+non-UTF-8 locales it uses ASCII \code{D }, as in \verb{D x[t-1]}. A lagged difference
+is a first difference evaluated at an earlier time.
+
+Printed coefficient labels retain asymmetric component names such as
+\code{x_POS} and \code{x_NEG}. A supplied or ambiguous name keeps its original label.
+The fitted formula, call, model matrix, and names returned by \code{coef()},
+\code{vcov()}, and \code{kardl_extract()} keep their fit-time form. With alternate
+styles,
+coefficient tables can exceed \code{print_wrap} to keep each row aligned.
+}
+
 \examples{
 # Get default options
 kardl_get("maxlag", "mode")
@@ -46,6 +77,14 @@ kardl_set(print_wrap = 80L)
 # Reset to defaults after demonstrating custom settings
 kardl_reset()
 
+# Change notation after fitting and summarizing
+fit <- kardl(DriversKilled ~ PetrolPrice, Seatbelts, mode = c(1, 2))
+fit_summary <- summary(fit)
+kardl_set(lag_notation = "dynlm")
+print(fit)
+kardl_set(lag_notation = "math")
+print(fit_summary)
+kardl_reset()
 }
 \seealso{
 \code{\link{kardl_get}}, \code{\link{kardl_reset}}

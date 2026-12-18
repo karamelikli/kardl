@@ -5,9 +5,11 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="kardl: Make Symmetric and Asymmetric ARDL Estimations — kardl-package"><meta name="description" content="Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and t bounds tests, and narayan test. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) doi:10.1016/S0304-4076(01)00049-5
- and Shin, Yu, and Greenwood-Nimmo (2014, ISBN:9780123855079)."><meta property="og:description" content="Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and t bounds tests, and narayan test. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) doi:10.1016/S0304-4076(01)00049-5
- and Shin, Yu, and Greenwood-Nimmo (2014, ISBN:9780123855079)."></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="kardl: Make Symmetric and Asymmetric ARDL Estimations — kardl-package"><meta name="description" content="Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and auxiliary t bounds statistics, with Narayan finite-sample F critical values. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) doi:10.1002/jae.616
+ and Shin, Yu, and Greenwood-Nimmo (2014) doi:10.1007/978-1-4899-8008-3_9
+."><meta property="og:description" content="Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and auxiliary t bounds statistics, with Narayan finite-sample F critical values. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) doi:10.1002/jae.616
+ and Shin, Yu, and Greenwood-Nimmo (2014) doi:10.1007/978-1-4899-8008-3_9
+."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +17,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kardl</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,11 +48,55 @@
     </div>
 
     <div class="ref-description section level2">
-    <p>Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and t bounds tests, and narayan test. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) <a href="https://doi.org/10.1016/S0304-4076%2801%2900049-5" class="external-link">doi:10.1016/S0304-4076(01)00049-5</a>
- and Shin, Yu, and Greenwood-Nimmo (2014, ISBN:9780123855079).</p>
+    <p>Implements estimation procedures for Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both short- and long-run relationships in time series data under mixed orders of integration. The package supports simultaneous modeling of symmetric and asymmetric regressors, flexible treatment of short-run and long-run asymmetries, and automated equation handling. It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F and auxiliary t bounds statistics, with Narayan finite-sample F critical values. Methodological foundations are provided in Pesaran, Shin, and Smith (2001) <a href="https://doi.org/10.1002/jae.616" class="external-link">doi:10.1002/jae.616</a>
+ and Shin, Yu, and Greenwood-Nimmo (2014) <a href="https://doi.org/10.1007/978-1-4899-8008-3_9" class="external-link">doi:10.1007/978-1-4899-8008-3_9</a>
+.</p>
     </div>
 
 
+    <div class="section level2">
+    <h2 id="methods-and-references">Methods and references<a class="anchor" aria-label="anchor" href="#methods-and-references"></a></h2>
+
+
+<dl><dt>Estimation</dt>
+<dd><p><code><a href="kardl.html">kardl</a></code> connects linear ARDL, unrestricted
+conditional ECM, and partial-sum NARDL specifications to their sources.</p></dd>
+
+<dt>Two-stage ECM</dt>
+<dd><p><code><a href="ecm.html">ecm</a></code> gives the separate residual-based
+estimation background and its inference limits.</p></dd>
+
+<dt>Bounds evidence</dt>
+<dd><p><code><a href="pssf.html">pssf</a></code>, <code><a href="psst.html">psst</a></code>, and
+<code><a href="narayan.html">narayan</a></code> identify statistics and asymptotic/finite-sample
+tables.</p></dd>
+
+<dt>Long-run and dynamic effects</dt>
+<dd><p><code><a href="kardl_longrun.html">kardl_longrun</a></code> documents
+normalization and the delta method; <code><a href="mplier.html">mplier</a></code> documents response
+recursion and the signed negative path.</p></dd>
+
+<dt>Symmetry and uncertainty</dt>
+<dd><p><code><a href="symmetrytest.html">symmetrytest</a></code> documents
+coefficient restrictions; <code><a href="bootstrap.html">bootstrap</a></code> documents conditional
+residual resampling and pointwise percentile intervals.</p></dd>
+
+
+</dl><p>The references are linked to the procedures they describe. They do not
+validate every package option or replace specification checks.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="scope-and-empirical-limits">Scope and empirical limits<a class="anchor" aria-label="anchor" href="#scope-and-empirical-limits"></a></h2>
+
+
+<p><code><a href="kardl.html">kardl</a></code> documents the conditional single-equation assumptions,
+integration/deterministic choices, stability, breaks, high-dimensional
+search limits, and absence of structural shock identification or heavy-tail
+robust estimation. <code><a href="mplier.html">mplier</a></code> returns conditional regressor-change
+paths; <code><a href="bootstrap.html">bootstrap</a></code> describes its independent homoskedastic
+residual-resampling assumptions. These facilities do not validate a causal
+design, arbitrary covariance changes, or a forecasting exercise.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Useful links:</p><ul><li><p><a href="https://karamelikli.github.io/kardl/">https://karamelikli.github.io/kardl/</a></p></li>

@@ -1,15 +1,11 @@
-# Narayan Bounds Test
+# Bounds F-Statistic Using Narayan Finite-Sample Critical Values
 
-**\[superseded\]**
-
-This function performs the Narayan test, which is designed to assess
-cointegration using critical values specifically tailored for small
-sample sizes. Unlike traditional cointegration tests that may rely on
-asymptotic distributions, the Narayan test adjusts for the limitations
-of small samples, providing more accurate results in such contexts. This
-makes the test particularly useful for studies with fewer observations,
-as it accounts for sample size constraints when determining the presence
-of a long-term equilibrium relationship between variables.
+Compatibility wrapper for the shared
+[`pssf()`](https://karamelikli.github.io/kardl/reference/pssf.md)
+F-statistic calculation with `critical_values = "narayan"`. Narayan
+(2005) supplies finite-sample critical values; this is not a distinct
+cointegration test. The same sample, restriction, table-coverage,
+fallback, and interpretation rules apply.
 
 ## Usage
 
@@ -21,118 +17,150 @@ narayan(kardl_model, case = "auto", signif_level = "auto", ...)
 
 - kardl_model:
 
-  An object of class `kardl_lm` produced by
-  [`kardl`](https://karamelikli.github.io/kardl/reference/kardl.md) or
-  an object of class `kardl_longrun` produced by
-  [`kardl_longrun`](https://karamelikli.github.io/kardl/reference/kardl_longrun.md).
+  A `kardl_lm` object from
+  [`kardl()`](https://karamelikli.github.io/kardl/reference/kardl.md),
+  or its `kardl_longrun` representation. Two-stage
+  [`ecm()`](https://karamelikli.github.io/kardl/reference/ecm.md) fits
+  are not supported.
 
 - case:
 
-  Numeric or character. Specifies the case of the test to be used in the
-  function. Acceptable values are 1, 2, 3, 4, 5, and "auto". If "auto"
-  is chosen, the function determines the case automatically based on the
-  model's characteristics. Invalid values will result in an error.
-
-  - `1`: No intercept and no trend. This case is not supported by the
-    Narayan test.
-
-  - `2`: Restricted intercept and no trend.
-
-  - `3`: Unrestricted intercept and no trend.
-
-  - `4`: Unrestricted intercept and restricted trend.
-
-  - `5`: Unrestricted intercept and unrestricted trend.
+  Deterministic case 1–5 or `"auto"`. Automatic selection uses case 1
+  without an intercept, case 3 with an intercept/no trend, and case 5
+  with an intercept/generated trend. This is a convention, not a test
+  selecting deterministic restrictions. Explicit compatible choices are
+  preserved; incompatible ones raise an error without substitution.
+  Cases 2 and 4 include the restricted intercept or trend in the F null.
+  A generated trend without an intercept is unsupported. A supplied
+  deterministic(trend) requires an explicit case; cases 4/5 require its
+  fitted coefficient named trend, and the user must ensure it is a
+  linear time trend. Restricted cases 2/4 have no implemented PSS t
+  bounds. Users must justify the deterministic specification
+  economically.
 
 - signif_level:
 
-  Character or numeric. Specifies the significance level to be used in
-  the function. Acceptable values are "auto", "0.10", "0.1", "0.05",
-  "0.025", and "0.01". If a numeric value is provided, it will be
-  converted to a character string.
-
-  When `"auto"` is selected, the function determines the significance
-  level sequentially, starting from the most stringent level (`"0.01"`)
-  and proceeding to `"0.025"`, `"0.05"`, and `"0.10"` until a suitable
-  level is identified. Invalid values will result in an error.
+  Numeric/character significance level: 0.10, 0.05, 0.025, 0.01, or
+  `"auto"`. The latter reports the most stringent available rejection
+  level (or the largest level if none rejects); it is not an estimated
+  p-value. Prespecify a level for confirmatory work.
 
 - ...:
 
-  Additional arguments (currently not used).
+  Additional arguments (currently unused).
 
 ## Value
 
-A list with class "htest" containing the following components:
+A `kardl_test`/`htest` list with `statistic`, `case`, `hypotheses`,
+effective `n`/`sample.size`, `k`, `sig`, `notes`, and the selected
+`critical_values` source and `critical_sample_size` (NA for asymptotic
+values). [`summary()`](https://rdrr.io/r/base/summary.html) adds
+critical bounds and the conditional decision.
 
-- `statistic`: The calculated F-statistic for the test.
+## Estimable fitted design
 
-- `case_txt`: A character string describing the case used for the test,
-  based on the specified case parameter.
+Bounds inference requires a full-rank fitted design without aliased
+coefficients and positive residual degrees of freedom. All F/t entry
+points, including long-run representations, reject unavailable designs
+before computing statistics or reference decisions. Check sign-regime
+variation and redundant controls and refit a substantively justified
+specification; no columns are dropped or table k reduced automatically.
+Passing this check does not establish adequate regime support, weak
+identification, exogeneity, integration assumptions or test calibration.
 
-- `alternative`: A character string describing the alternative
-  hypothesis of the test.
+## Partial-sum specifications
 
-- `sample.size`: The number of observations used in the test.
+For asymmetric fits, notes report the table-index convention explicitly:
+k counts included regressor-level columns, excluding the dependent level
+and deterministic controls. A long-run positive/negative pair counts
+twice; short-run-only asymmetry leaves a single regressor level. This is
+a package lookup convention, not a specification-specific calibration
+result. Partial sums have related increments and can have opposing
+deterministic drifts, so table transcription agreement does not
+establish nominal size for every NARDL specification. The joint level
+restriction is not a separate cointegration test for each component. See
+Shin, Yu, and Greenwood-Nimmo (2014),
+[doi:10.1007/978-1-4899-8008-3_9](https://doi.org/10.1007/978-1-4899-8008-3_9)
+, for the nonlinear framework; the package does not claim that this
+expanded k rule is universally implied by that reference. Multiplier
+bootstrap intervals do not calibrate bounds tests.
 
-- `var_names`: A character vector containing the names of the dependent
-  variable and independent variables used in the test.
+## Methodological basis
 
-- `k`: The number of independent variables (excluding the dependent
-  variable) included in the test.
+The joint-level F statistic is the PSS statistic (Pesaran, Shin, and
+Smith, 2001); only the requested finite-sample reference values come
+from Narayan (2005), Appendix pp. 1987–1990. Fallback does not
+recalculate the statistic or create a second independent test.
 
-- `sig`: The significance level used for the test, either specified by
-  the user or determined automatically.
+## Degenerate level relationships
 
-- `notes`: A character vector containing any notes or warnings related
-  to the test, such as the suitability of the test for small sample
-  sizes or any adjustments made to the case based on the model's
-  characteristics.
+Write the conditional ECM level terms as \\\pi_y y\_{t-1} +
+\boldsymbol{\pi}\_x' x\_{t-1}\\. The joint F null sets both \\\pi_y\\
+and \\\boldsymbol{\pi}\_x\\ to zero, with any restricted deterministic
+term. Rejection alone cannot determine which part drives the result.
+
+If \\\pi_y=0\\, normalization to long-run slopes is undefined. A joint F
+rejection accompanied by a non-rejecting/inconclusive dependent-level t
+result does not establish an adjusting level relation. Finite-sample
+non-rejection is not proof that a population coefficient is exactly
+zero.
+
+If \\\boldsymbol{\pi}\_x=0\\ but \\\pi_y\<0\\, the dependent variable
+can be stationary by itself: joint F and dependent-level t tests may
+both reject without a nontrivial cointegrating relation with the
+regressors. The possibility of I(0) regressors does not remove the need
+to assess the dependent variable and the contribution of regressor
+levels. See McNown, Sam, and Goh (2018) for these distinct degeneracies
+and an additional lagged-regressor-level test within a bootstrap ARDL
+framework.
+
+This package does not automatically diagnose degeneracy or implement
+that additional calibrated level test. A partial F test of regressor
+levels has a different null from
+[`pssf()`](https://karamelikli.github.io/kardl/reference/pssf.md); do
+not reuse the joint PSS/Narayan critical values or ordinary OLS p-values
+as a validated substitute. Assess integration/specification and use a
+justified testing sequence before interpreting long-run ratios.
+[`bootstrap`](https://karamelikli.github.io/kardl/reference/bootstrap.md)
+supplies conditional multiplier-contrast intervals, not bootstrap
+cointegration critical values or a remedy for an unidentified long-run
+relation.
 
 ## Hypothesis testing
 
-The null hypothesis (H0) of the F Bound test is that there is no
-cointegration among the variables in the model. In other words, it tests
-whether the long-term relationship between the variables is
-statistically significant. If the calculated F-statistic exceeds the
-upper critical value, we reject the null hypothesis and conclude that
-there is cointegration. Conversely, if the F-statistic falls below the
-lower critical value, we fail to reject the null hypothesis, indicating
-no evidence of cointegration. If the F-statistic lies between the two
-critical values, the result is inconclusive.
-
-\$\$ \Delta {y}\_t = \psi + \varphi t + \eta \_0 {y}\_{t-1} +
-\sum\_{i=1}^{k} { \eta \_i {x}\_{i,t-1} } + \sum\_{j=1}^{p} {
-\gamma\_{j} \Delta {y}\_{t-j} }+ \sum\_{i=1}^{k} {\sum\_{j=0}^{q_i} {
-\beta\_{ij} \Delta {x}\_{i,t-j} } }+ e_t \$\$
-
-- Cases 1, 3, 5::
-
-  \$\$\mathbf{H\_{0}:} \eta_0 = \eta_1 = \dots = \eta_k = 0\$\$
-  \$\$\mathbf{H\_{1}:} \eta\_{0} \neq \eta\_{1} \neq \dots \neq
-  \eta\_{k} \neq 0\$\$
-
-- Case 2::
-
-  \$\$\mathbf{H\_{0}:} \eta_0 = \eta_1 = \dots = \eta_k = \psi = 0\$\$
-  \$\$\mathbf{H\_{1}:} \eta\_{0} \neq \eta\_{1} \neq \dots \neq
-  \eta\_{k} \neq \psi \neq 0\$\$
-
-- Case 4::
-
-  \$\$\mathbf{H\_{0}:} \eta_0 = \eta_1 = \dots = \eta_k = \varphi =
-  0\$\$ \$\$\mathbf{H\_{1}:} \eta\_{0} \neq \eta\_{1} \neq \dots \neq
-  \eta\_{k} \neq \varphi \neq 0\$\$
+The null sets all included lagged-level coefficients to zero, together
+with the restricted intercept (case 2) or trend (case 4). The
+alternative is that at least one tested coefficient is nonzero, not an
+unconditional assertion of cointegration. Above the F I(1) bound
+rejects, below I(0) does not reject, and the intervening region
+including equality at either bound is inconclusive. The auxiliary signed
+t statistic and remaining assumptions/degenerate cases must be
+considered before equilibrium inference. Non-rejection does not
+establish the absence of cointegration. The bounds reference assumes the
+relevant I(0)/I(1) setting and excludes I(2) variables.
 
 ## References
 
+Pesaran, M. H., Shin, Y., and Smith, R. J. (2001). Bounds testing
+approaches to the analysis of level relationships. Journal of Applied
+Econometrics, 16(3), 289–326.
+[doi:10.1002/jae.616](https://doi.org/10.1002/jae.616) .
+
 Narayan, P. K. (2005). The saving and investment nexus for China:
-evidence from cointegration tests. Applied economics, 37(17), 1979-1990.
+evidence from cointegration tests. Applied Economics, 37(17), 1979–1990.
+[doi:10.1080/00036840500278103](https://doi.org/10.1080/00036840500278103)
+.
+
+McNown, R., Sam, C. Y., and Goh, S. K. (2018). Bootstrapping the
+autoregressive distributed lag test for cointegration. Applied
+Economics, 50(13), 1509–1521.
+[doi:10.1080/00036846.2017.1366643](https://doi.org/10.1080/00036846.2017.1366643)
+.
 
 ## See also
 
-[`pssf`](https://karamelikli.github.io/kardl/reference/pssf.md)
+[`pssf`](https://karamelikli.github.io/kardl/reference/pssf.md),
 [`psst`](https://karamelikli.github.io/kardl/reference/psst.md)
-[`ecm`](https://karamelikli.github.io/kardl/reference/ecm.md)
 
 ## Examples
 
@@ -142,38 +170,38 @@ kardl_model<-kardl(
                        deterministic(law)+trend,
                    Seatbelts,
                    mode=c(1,2,3,0))
-my_test<-narayan(kardl_model, case=3, signif_level="auto")
+# my_test<-narayan(kardl_model, case=3, signif_level="auto")
+my_test<-narayan(kardl_model, case="auto", signif_level="auto")
 # Getting the results of the test.
 my_test
 #> 
-#>  Narayan F Test for Cointegration
+#>  Bounds F-statistic with PSS (2001) asymptotic critical values
 #> 
-#> data:  model
+#> data:  kardl_model
 #> F = 39.508
-#> alternative hypothesis: Cointegrating relationship exists
+#> alternative hypothesis: At least one coefficient in the joint level restriction is nonzero
 #> 
 # Getting details of the test.
 my_summary<-summary(my_test)
 my_summary
-#> KARDL Cointegration Test Summary
+#> KARDL Bounds Test Summary
 #> 
-#> Narayan F Test for Cointegration
+#> Bounds F-statistic with PSS (2001) asymptotic critical values
 #> 
-#> F statistic = 39.5080601
+#> F statistic = 39.50806
 #> 
-#> Critical Values (Lower & Upper Bounds):
-#>           L     U
-#>   10% 3.588 4.605
-#>   5%  4.203 5.320
-#>   1%  5.620 6.908
+#> Critical Values (I(0) & I(1) Bounds):
+#>         L    U
+#> 10%  3.47 4.45
+#> 5%   4.01 5.07
+#> 2.5% 4.52 5.62
+#> 1%   5.17 6.36
 #> 
 #> Decision:
-#>   Reject H0 → Cointegration (at 1% level)
+#>   Reject H0: the tested restriction is rejected; a cointegration conclusion requires the remaining testing sequence and assumptions. (1% level)
 #> 
 #> Comparison:
-#>   At the 1% significance level, F (39.5080601) exceeds the upper bound (6.908).
-#>   This indicates that the variables tend to move together over  time.
-#>   Conclusion: There is strong evidence of a long-run relationship  (cointegration).
+#>   Above the I(1) bound rejects the joint level restriction; below I(0) does not reject it. Bounds and boundary equality are inconclusive.
 #> 
 #> Hypotheses:
 #>   H0: Coef(L1.DriversKilled) = Coef(L1.PetrolPrice_POS) = Coef(L1.PetrolPrice_NEG) = Coef(L1.drivers) = 0
@@ -181,17 +209,22 @@ my_summary
 #> 
 #> Model Details:
 #>   Number of regressors (k): 3
-#>   Case: V 
+#>   Case: V
+#>   Effective observations: 187
+#>   Critical-value source: pss
 #> 
-#> Note:
-#>   The number of observations exceeds the maximum limit for the critical values table. Using the critical values for 80 observations.
+#> Notes:
+#>   Automatic deterministic case 5 uses the fitted intercept/generated-trend convention; it does not select restricted deterministic hypotheses or verify their economic suitability.
+#>   Partial-sum specification: table k = 3 counts included regressor-level columns (excluding y and deterministic controls); a long-run positive/negative pair counts twice, short-run-only asymmetry does not. This is the package's lookup convention, not specification-specific PSS/Narayan calibration. The joint level test does not test separate cointegrating relationships for the components.
+#>   Narayan critical values are unavailable for this fitted sample/regressor count; using PSS asymptotic critical values without truncating n or k.
 
 # Getting the critical values of the test.
 kardl_extract(my_summary, what = "critical_values")
-#>          L     U
-#> 0.10 3.588 4.605
-#> 0.05 4.203 5.320
-#> 0.01 5.620 6.908
+#>          L    U
+#> 0.10  3.47 4.45
+#> 0.05  4.01 5.07
+#> 0.025 4.52 5.62
+#> 0.01  5.17 6.36
 
 
 
@@ -207,11 +240,11 @@ Seatbelts %>%
   ) %>%
   narayan()
 #> 
-#>  Narayan F Test for Cointegration
+#>  Bounds F-statistic with PSS (2001) asymptotic critical values
 #> 
-#> data:  model
+#> data:  .
 #> F = 39.508
-#> alternative hypothesis: Cointegrating relationship exists
+#> alternative hypothesis: At least one coefficient in the joint level restriction is nonzero
 #> 
 
 # Getting details of the test results using magrittr:
@@ -223,25 +256,24 @@ Seatbelts %>%
   ) %>%
   narayan() %>%
   summary()
-#> KARDL Cointegration Test Summary
+#> KARDL Bounds Test Summary
 #> 
-#> Narayan F Test for Cointegration
+#> Bounds F-statistic with PSS (2001) asymptotic critical values
 #> 
-#> F statistic = 39.5080601
+#> F statistic = 39.50806
 #> 
-#> Critical Values (Lower & Upper Bounds):
-#>           L     U
-#>   10% 3.588 4.605
-#>   5%  4.203 5.320
-#>   1%  5.620 6.908
+#> Critical Values (I(0) & I(1) Bounds):
+#>         L    U
+#> 10%  3.47 4.45
+#> 5%   4.01 5.07
+#> 2.5% 4.52 5.62
+#> 1%   5.17 6.36
 #> 
 #> Decision:
-#>   Reject H0 → Cointegration (at 1% level)
+#>   Reject H0: the tested restriction is rejected; a cointegration conclusion requires the remaining testing sequence and assumptions. (1% level)
 #> 
 #> Comparison:
-#>   At the 1% significance level, F (39.5080601) exceeds the upper bound (6.908).
-#>   This indicates that the variables tend to move together over  time.
-#>   Conclusion: There is strong evidence of a long-run relationship  (cointegration).
+#>   Above the I(1) bound rejects the joint level restriction; below I(0) does not reject it. Bounds and boundary equality are inconclusive.
 #> 
 #> Hypotheses:
 #>   H0: Coef(L1.DriversKilled) = Coef(L1.PetrolPrice_POS) = Coef(L1.PetrolPrice_NEG) = Coef(L1.drivers) = 0
@@ -249,8 +281,12 @@ Seatbelts %>%
 #> 
 #> Model Details:
 #>   Number of regressors (k): 3
-#>   Case: V 
+#>   Case: V
+#>   Effective observations: 187
+#>   Critical-value source: pss
 #> 
-#> Note:
-#>   The number of observations exceeds the maximum limit for the critical values table. Using the critical values for 80 observations.
+#> Notes:
+#>   Automatic deterministic case 5 uses the fitted intercept/generated-trend convention; it does not select restricted deterministic hypotheses or verify their economic suitability.
+#>   Partial-sum specification: table k = 3 counts included regressor-level columns (excluding y and deterministic controls); a long-run positive/negative pair counts twice, short-run-only asymmetry does not. This is the package's lookup convention, not specification-specific PSS/Narayan calibration. The joint level test does not test separate cointegrating relationships for the components.
+#>   Narayan critical values are unavailable for this fitted sample/regressor count; using PSS asymptotic critical values without truncating n or k.
 ```

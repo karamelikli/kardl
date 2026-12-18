@@ -1,9 +1,15 @@
 #' Tests for print and summary methods
 #'
-#' @srrstats {G5.2} Tests exercise print methods for all major kardl object
-#' classes to ensure proper output formatting.
-#' @srrstats {G5.3} Tests verify that print methods return their input
-#' invisibly as expected.
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 
 test_that("print.kardl_mplier works correctly", {
   kardl_reset()

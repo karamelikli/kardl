@@ -20,7 +20,10 @@ kardl_longrun(kardl_model, ...)
 
 - kardl_model:
 
-  An object of class `kardl` estimated using the `kardl` function.
+  An object of class `kardl_lm` estimated using
+  [`kardl()`](https://karamelikli.github.io/kardl/reference/kardl.md) or
+  the supported two-stage
+  [`ecm()`](https://karamelikli.github.io/kardl/reference/ecm.md) route.
 
 - ...:
 
@@ -28,7 +31,7 @@ kardl_longrun(kardl_model, ...)
 
 ## Value
 
-An object of class `kardl_long_run`, which is a list containing:
+An object of class `kardl_longrun`, which is a list containing:
 
 - `coefficients`: A named vector of long-run multipliers.
 
@@ -58,13 +61,24 @@ An object of class `kardl_long_run`, which is a list containing:
 
 ## Details
 
-The function also calculates the standard errors of the long-run
-multipliers using the delta method, which accounts for the covariance
-between the coefficients. The fitted values and residuals of the
-long-run model are calculated based on the original data and the
-long-run multipliers.
+For objects fitted by
+[`ecm()`](https://karamelikli.github.io/kardl/reference/ecm.md),
+long-run multipliers are the slopes of the stored first-stage level
+regression. Their summary uses that regression's conventional covariance
+matrix and residual degrees of freedom, rather than the unrestricted-ECM
+delta-method calculation. These conventional summaries do not establish
+cointegration or supply heteroskedasticity/serial-correlation robust
+inference. For these objects, a covariance matrix supplied to
+[`summary()`](https://rdrr.io/r/base/summary.html) must refer to the
+first-stage long-run slopes, with matching row and column names.
 
-The function returns an object of class `kardl_long_run`, which contains
+For unrestricted conditional ECM fits, the summary calculates standard
+errors of the normalized long-run multipliers using the delta method,
+which accounts for the covariance between the coefficients. The fitted
+values and residuals of the long-run model are calculated based on the
+original data and the long-run multipliers.
+
+The function returns an object of class `kardl_longrun`, which contains
 the long-run multipliers, their standard errors, t-statistics, p-values,
 fitted values, residuals, and other relevant information for further
 analysis and diagnostics.
@@ -88,6 +102,39 @@ and \$\$B = \frac{\partial LRM_i}{\partial \eta_0} =
 \frac{\eta_i}{\eta_0^2}\$\$. Hence, \\\eta_i\\ is the coefficient of the
 independent variable and \\\eta_0\\ is the coefficient of the dependent
 variable in the original KARDL model.
+
+## Methodological basis
+
+The coefficient-ratio normalization is the ARDL long-run mapping
+described by Pesaran and Shin (1999), extended to positive/negative
+components by Shin, Yu, and Greenwood-Nimmo (2014). Oehlert (1992)
+describes the delta method used to approximate the covariance of smooth
+coefficient functions; the derivatives above specify its application
+here. Delta-method accuracy is a local approximation and can be poor
+when the adjustment denominator is near zero. It does not establish
+cointegration. The separate two-stage route uses the first-stage
+regression covariance, as documented above.
+
+## References
+
+Pesaran, M. H. and Shin, Y. (1999). An autoregressive distributed-lag
+modelling approach to cointegration analysis. In S. Strom (ed.),
+*Econometrics and Economic Theory in the 20th Century*, pp. 371–413.
+Cambridge University Press.
+[doi:10.1017/CCOL521633230.011](https://doi.org/10.1017/CCOL521633230.011)
+.
+
+Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+cointegration and dynamic multipliers in a nonlinear ARDL framework. In
+R. C. Sickles and W. C. Horrace (eds.), *Festschrift in Honor of Peter
+Schmidt: Econometric Methods and Applications*, pp. 281–314. Springer.
+[doi:10.1007/978-1-4899-8008-3_9](https://doi.org/10.1007/978-1-4899-8008-3_9)
+.
+
+Oehlert, G. W. (1992). A note on the delta method. The American
+Statistician, 46(1), 27–29.
+[doi:10.1080/00031305.1992.10475842](https://doi.org/10.1080/00031305.1992.10475842)
+.
 
 ## See also
 

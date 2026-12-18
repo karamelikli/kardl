@@ -2,90 +2,126 @@
 % Please edit documentation in R/tests.R
 \name{psst}
 \alias{psst}
-\title{Pesaran, Shin, and Smith t Bounds Test}
+\title{Auxiliary PSS t-Bounds Statistic}
 \usage{
 psst(kardl_model, case = "auto", signif_level = "auto", vcov = NULL, ...)
 }
 \arguments{
-\item{kardl_model}{An object of class \code{kardl_lm} produced by
-\code{\link{kardl}} or an object of class \code{kardl_longrun}
-produced by \code{\link{kardl_longrun}}.}
+\item{kardl_model}{A \code{kardl_lm} object from \code{kardl()}, or its
+\code{kardl_longrun} representation. Two-stage \code{ecm()} fits are not
+supported.}
 
-\item{case}{Numeric or character. Specifies the case of the test to be used
-in the function. Acceptable values are 1, 2, 3, 4, 5, and "auto". If
-"auto" is chosen, the function determines the case automatically
-based on the model's characteristics. Invalid values will result in
-an error.
-\itemize{
-\item \code{1}: No intercept and no trend
-\item \code{2}: Restricted intercept and no trend
-\item \code{3}: Unrestricted intercept and no trend
-\item \code{4}: Unrestricted intercept and restricted trend
-\item \code{5}: Unrestricted intercept and unrestricted trend
-}}
+\item{case}{Deterministic case 1--5 or \code{"auto"}. Automatic selection
+uses case 1 without an intercept, case 3 with an intercept/no trend, and
+case 5 with an intercept/generated trend. This is a convention, not a
+test selecting deterministic restrictions. Explicit compatible choices
+are preserved; incompatible ones raise an error without substitution.
+Cases 2 and 4 include the restricted intercept or trend in the F null.
+A generated trend without an intercept is unsupported. A supplied
+deterministic(trend) requires an explicit case; cases 4/5 require its
+fitted coefficient named trend, and the user must ensure it is a linear
+time trend. Restricted cases 2/4 have no implemented PSS t bounds.
+Users must justify the deterministic specification economically.}
 
-\item{signif_level}{Character or numeric. Specifies the significance level
-to be used in the function. Acceptable values are "auto", "0.10",
-"0.1", "0.05", "0.025", and "0.01". If a numeric value is provided,
-it will be converted to a character string. When \code{"auto"} is selected,
-the function determines the significance level sequentially, starting from
-the most stringent level (\code{"0.01"}) and proceeding to \code{"0.025"},
-\code{"0.05"}, and \code{"0.10"} until a suitable level is identified.
-Invalid values will result in an error.}
+\item{signif_level}{Numeric/character significance level: 0.10, 0.05,
+0.025, 0.01, or \code{"auto"}. The latter reports the most stringent
+available rejection level (or the largest level if none rejects); it
+is not an estimated p-value. Prespecify a level for confirmatory work.}
 
-\item{vcov}{A variance-covariance matrix to be used for the test. If not
-provided, the default variance-covariance matrix from the model will be used.}
+\item{vcov}{Optional coefficient covariance matrix. Conventional PSS
+reference values are not automatically calibrated for an alternative
+covariance estimator; supplying one does not establish robust inference.}
 
-\item{...}{Additional arguments.}
+\item{...}{Additional arguments (currently unused).}
 }
 \value{
-The function returns an object of class "htest" containing the
-following components:
-\describe{
-\item{statistic}{The calculated t-statistic for the test.}
-\item{method}{A description of the test performed.}
-\item{data.name}{The name of the data used in the test.}
-\item{k}{The number of independent variables in the model.}
-\item{notes}{Any notes or warnings related to the test results, such as
-sample size considerations or adjustments made to the case based on model
-characteristics.}
-\item{sig}{The significance level used for the test, either specified by the
-user or determined automatically.}
-\item{alternative}{The alternative hypothesis being tested.}
-\item{case}{The case used for the test, either specified by the user or
-determined automatically based on the model's characteristics.}
-}
+A \code{kardl_test}/\code{htest} object with the signed statistic,
+coefficient hypotheses, case, regressor count, and effective sample size.
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#superseded}{\figure{lifecycle-superseded.svg}{options: alt='[Superseded]'}}}{\strong{[Superseded]}}
-
-This function performs the Pesaran, Shin, and Smith (PSS) t Bound test, which
-is used to detect the existence of a long-term relationship (cointegration)
-between variables in an autoregressive distributed lag (ARDL) model. The t
-Bound test specifically focuses on the significance of the coefficient of
-the lagged dependent variable, helping to assess whether the variable
-reverts to its long-term equilibrium after short-term deviations. The test
-provides critical values for both upper and lower bounds. If the t-statistic
-falls within the appropriate range, it confirms the presence of
-cointegration. This test is particularly useful when working with datasets
-containing both stationary and non-stationary variables.
+Compute the signed t-statistic on the lagged dependent level in the
+unrestricted conditional ECM. This is an auxiliary part of the bounds
+testing sequence, not an independent test establishing cointegration.
+The null sets that coefficient to zero; the alternative is negative.
+Compare t in its negative tail: below the I(1) value rejects, above the
+I(0) value does not reject, and the interval including either bound is
+inconclusive. No absolute-value comparison is used.
 }
-\section{Hypothesis testing}{
+\details{
+PSS t-reference tables are asymptotic. Only compatible cases 1, 3, and 5
+are supported. Explicit cases 2/4 are rejected, not relabelled as 3/5.
+Incompatible fitted intercept/trend choices also raise an error. Do not
+silently pair a restricted-case F result with a different-case t result.
+Two-stage \code{ecm()} residual fits are rejected because the reference
+distribution used here is not validated for that estimator.
+}
+\section{Estimable fitted design}{
 
-The PSS t Bound test evaluates the null hypothesis that the long-run
-coefficients of the model are equal to zero against the alternative
-hypothesis that at least one of them is non-zero. The test is conducted under
-different cases, depending on the model specification.
-
-\deqn{
-  \Delta {y}_t =  \psi  + \varphi t  + \eta _0   {y}_{t-1}  +
-  \sum_{i=1}^{k} {  \eta _i   {x}_{i,t-1} }  +
-  \sum_{j=1}^{p} { \gamma_{j}  \Delta {y}_{t-j} }+
-  \sum_{i=1}^{k} {\sum_{j=0}^{q_i} { \beta_{ij}   \Delta {x}_{i,t-j} } }+ e_t
+Bounds inference requires a full-rank fitted design without aliased
+coefficients and positive residual degrees of freedom. All F/t entry
+points, including long-run representations, reject unavailable designs
+before computing statistics or reference decisions. Check sign-regime
+variation and redundant controls and refit a substantively justified
+specification; no columns are dropped or table k reduced automatically.
+Passing this check does not establish adequate regime support, weak
+identification, exogeneity, integration assumptions or test calibration.
 }
 
-\deqn{\mathbf{H_{0}:} \eta_0   = 0}
-\deqn{\mathbf{H_{1}:} \eta_{0}  \neq 0}
+\section{Partial-sum specifications}{
+
+For asymmetric fits, notes report the table-index convention explicitly:
+k counts included regressor-level columns, excluding the dependent level
+and deterministic controls. A long-run positive/negative pair counts twice;
+short-run-only asymmetry leaves a single regressor level. This is a package
+lookup convention, not a specification-specific calibration result.
+Partial sums have related increments and can have opposing deterministic
+drifts, so table transcription agreement does not establish nominal size
+for every NARDL specification. The joint level restriction is not a separate
+cointegration test for each component. See Shin, Yu, and Greenwood-Nimmo
+(2014), \doi{10.1007/978-1-4899-8008-3_9}, for the nonlinear framework;
+the package does not claim that this expanded k rule is universally implied
+by that reference. Multiplier bootstrap intervals do not calibrate bounds
+tests.
+}
+
+\section{Methodological basis}{
+
+Pesaran, Shin, and Smith (2001), Tables CII(i), CII(iii), and CII(v),
+provide the asymptotic t reference values for cases I, III, and V.
+The coefficient and negative-tail comparison above specify what is tested.
+These tables are not Narayan finite-sample t values and are not a
+calibration for arbitrary covariance estimators or generated ECM residuals.
+}
+
+\section{Degenerate level relationships}{
+
+Write the conditional ECM level terms as
+\eqn{\pi_y y_{t-1} + \boldsymbol{\pi}_x' x_{t-1}}. The joint F null
+sets both \eqn{\pi_y} and \eqn{\boldsymbol{\pi}_x} to zero, with any
+restricted deterministic term. Rejection alone cannot determine which
+part drives the result.
+
+If \eqn{\pi_y=0}, normalization to long-run slopes is undefined. A joint
+F rejection accompanied by a non-rejecting/inconclusive dependent-level
+t result does not establish an adjusting level relation. Finite-sample
+non-rejection is not proof that a population coefficient is exactly zero.
+
+If \eqn{\boldsymbol{\pi}_x=0} but \eqn{\pi_y<0}, the dependent
+variable can be stationary by itself: joint F and dependent-level t tests
+may both reject without a nontrivial cointegrating relation with the
+regressors. The possibility of I(0) regressors does not remove the need
+to assess the dependent variable and the contribution of regressor levels.
+See McNown, Sam, and Goh (2018) for these distinct degeneracies and an
+additional lagged-regressor-level test within a bootstrap ARDL framework.
+
+This package does not automatically diagnose degeneracy or implement that
+additional calibrated level test. A partial F test of regressor levels has
+a different null from \code{pssf()}; do not reuse the joint PSS/Narayan
+critical values or ordinary OLS p-values as a validated substitute.
+Assess integration/specification and use a justified testing sequence
+before interpreting long-run ratios. \code{\link{bootstrap}} supplies
+conditional multiplier-contrast intervals, not bootstrap cointegration
+critical values or a remedy for an unidentified long-run relation.
 }
 
 \examples{
@@ -108,7 +144,7 @@ kardl_extract(my_summary, what = "critical_values")
 if (requireNamespace("sandwich", quietly = TRUE)) {
     vcov_matrix <- sandwich::vcovHC(kardl_model)
     my_test_robust <- psst(kardl_model,
-                           case = 1,
+                           case = "auto",
                            signif_level =0.01,
                            vcov = vcov_matrix)
   my_test_robust
@@ -139,10 +175,14 @@ Seatbelts \%>\%
 \dontshow{\}) # examplesIf}
 }
 \references{
-Pesaran, M. H., Shin, Y. and Smith, R. (2001), "Bounds Testing
-Approaches to the Analysis of Level Relationship", Journal of Applied
-Econometrics, 16(3), 289-326.
+Pesaran, M. H., Shin, Y., and Smith, R. J. (2001). Bounds testing approaches
+to the analysis of level relationships. Journal of Applied Econometrics,
+16, 289--326. \doi{10.1002/jae.616}.
+
+McNown, R., Sam, C. Y., and Goh, S. K. (2018). Bootstrapping the
+autoregressive distributed lag test for cointegration. Applied Economics,
+50(13), 1509--1521. \doi{10.1080/00036846.2017.1366643}.
 }
 \seealso{
-\code{\link{pssf}}   \code{\link{ecm}}  \code{\link{narayan}}
+\code{\link{pssf}}, \code{\link{narayan}}
 }

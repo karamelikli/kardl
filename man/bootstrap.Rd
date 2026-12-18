@@ -20,25 +20,24 @@ produced by the \code{\link{kardl}} or \code{\link{kardl_longrun}}
 functions. This object provides the model information used to
 compute the dynamic multipliers.}
 
-\item{horizon}{An integer specifying the horizon over which dynamic
-multipliers will be computed. The horizon defines the time frame for
-the analysis (e.g., 40 periods).}
+\item{horizon}{Non-negative integer. Last response period to compute;
+includes periods \code{0:horizon}. Default is \code{80} observation
+periods, matching \code{\link{mplier}}. This fixed window does not
+guarantee convergence; choose it for the data frequency and question,
+and extend it when assessing persistent dynamics.}
 
 \item{replications}{An integer indicating the number of bootstrap
-replications to perform. Higher values increase accuracy but also
-computational time. Default is \code{100}.}
+replications to perform. Higher values reduce resampling Monte Carlo
+error and increase computational time; nominal coverage is not
+guaranteed. Must be at least 2. Default is \code{100}, retained
+for compatibility; use at least 1,000 for reported interval inference.}
 
-\item{level}{A numeric value specifying the confidence level for the
-intervals (e.g., 95 for 95\% confidence). Default is \code{90}.}
+\item{level}{A numeric value specifying the nominal confidence level for the
+intervals, in percent (95 means 95 percent, not 0.95). Must be
+strictly between 0 and 100. Default is \code{95}.}
 
-\item{min_prob}{A numeric value specifying the minimum p-value threshold for
-including coefficients in the bootstrap. Coefficients with p-values
-above this threshold will be set to zero in the bootstrap samples.
-Default is \code{0} (no threshold). This parameter allows users to
-control the inclusion of coefficients in the bootstrap process based
-on their statistical significance. Setting a threshold can help focus
-the analysis on more relevant variables, but it may also exclude
-potentially important effects if set too stringently.}
+\item{min_prob}{Must be \code{0}. Coefficient filtering is unsupported for
+bootstrap inference; use the unfiltered fitted specification.}
 
 \item{seed}{An optional integer to set the random seed for reproducibility
 of the bootstrap results. If not provided, the bootstrap will use
@@ -58,9 +57,14 @@ each variable and time horizon.
 \item \strong{vars}: A list of variable information extracted from the
 model, including dependent variable, independent variables,
 asymmetric variables, and deterministic terms.
-\item \strong{replications}: The number of bootstrap replications performed.
+\item \strong{replications}: Requested replication count; see
+\code{bootstrap_info} for the number actually performed.
 \item \strong{type}: A character string indicating the type of analysis,
 in this case "bootstrap".
+\item \strong{draws}: Array (period, asymmetric variable, replication)
+containing the resampled signed multiplier differences.
+\item \strong{bootstrap_info}: Resampling/interval method, targets, seed,
+elapsed seconds, sample rows, and successful/failed replication counts.
 }
 }
 \description{
@@ -73,10 +77,92 @@ estimate the variability of the dynamic multipliers, providing upper and
 lower bounds for the confidence interval.
 }
 \details{
-The \code{mpsi} component of the output contains the dynamic multiplier
-estimates along with their upper and lower confidence intervals. These
-values are provided for each variable and at each time horizon.
+Bootstrap intervals currently require an unrestricted model fitted with
+\code{kardl()}; two-stage \code{ecm()} fits are not supported. Point
+multipliers for two-stage ECMs remain available through \code{mplier()}.
+
+The target for each regressor asymmetric in either run is its \code{_dif}
+path: positive-unit response plus signed negative-unit response.
+Equivalently,
+this is the positive multiplier derivative minus the negative-component
+derivative. Intervals are for this signed difference, not for each path,
+an absolute difference, a long-run ratio, or a cointegration statistic.
+
+The recursive residual bootstrap centers the fitted OLS residuals and samples
+them independently with replacement. Each simulation starts from the observed
+pre-sample dependent levels and propagates the fitted difference equation.
+Regressor/partial-sum paths, intercept (if present), trend, deterministic
+controls, estimation sample, and selected lag structure are held fixed.
+Dependent levels and lagged differences are rebuilt recursively; OLS then
+refits the same design specification, without repeating lag selection.
+Pointwise percentile limits use \code{stats::quantile(type = 7)} at the
+two tail probabilities implied by \code{level}.
+
+A bounds rejection does not rule out degenerate level relationships; see
+the corresponding section of \code{\link{pssf}}. These multiplier intervals
+do not supply the extra regressor-level test or bootstrap critical values
+for cointegration, and cannot identify a missing long-run relation.
+
+This conditional model-based procedure presumes suitable exogenous
+conditioning regressors and independently distributed, homoskedastic
+innovations. It does not supply a simultaneous band, account for
+lag-selection
+uncertainty, or provide heteroskedasticity-robust bootstrap cointegration
+testing. General residual/percentile bootstrap principles are described by
+Davison and Hinkley (1997); that reference is not a proof of coverage for
+every NARDL or near-unit-root specification.
+
+Only finite, full-rank, unweighted OLS fits without offsets and with a
+contiguous estimation sample and complete initial dependent observations
+are supported. A failed/non-finite replication aborts with its index;
+failed draws are not discarded or retried. Purely symmetric models return
+point paths without resampling/intervals (successful count zero).
 }
+\section{Recorded coverage limitation}{
+
+A two-seed experiment uses 250 outer samples per seed/sample-size/truth
+group, effective n = 80/200 and symmetric/asymmetric truths fitted with full
+asymmetry, an intercept and fixed difference lags (1,0,0). For each fit,
+500 draws construct nominal 95 percent pointwise intervals at horizons 0:24.
+At horizon 24, coverage ranges across seeds and truths from 80.0 to 85.2
+percent at n = 80 and 86.8 to 88.8 percent at n = 200. For example,
+80.0 percent has an unadjusted 95 percent Wilson Monte Carlo interval of
+74.6 to 84.5 percent. The all-25 intersection is 58.0 to 80.0 percent,
+a descriptive frequency rather than a simultaneous confidence level.
+Paired stresses retain the original shocks, fixed lags and bootstrap
+settings.
+A midpoint doubling of response-innovation standard deviation gives
+horizon-24
+coverage of 78.4 to 85.2 percent at n = 80 and 86.8 to 88.0 at n = 200.
+With constant variance and slower adjustment (-0.05 instead of -0.2),
+coverage is 62.4 to 68.0 percent and 61.2 to 80.8 percent, respectively.
+Long-run and impact slopes stay fixed; the transient target is recomputed
+using (1 + adjustment)^h. Every earlier baseline record reproduces exactly.
+The slower-adjustment comparison retains all 641 unstable bootstrap refits
+among two million refits; no unstable draw is discarded or retried.
+Sixteen selected installed full-array comparisons and complete independent
+summary checks support each paired study, not a second complete refit replay.
+These are bounded stress results, not a general persistence/variance effect,
+nominal-coverage guarantee, simultaneous band or robust correction.
+
+More replications reduce resampling Monte Carlo error; they do not establish
+nominal coverage. This records undercoverage in the recorded Gaussian
+families,
+not a universal failure rate, calibrated correction or empirical coverage.
+Worked examples retain 1,000 draws. The installed validation note describes
+the design and evidence limits; locate it with
+\code{system.file("VALIDATION.md", package = "kardl")}.
+}
+
+\section{Methodological basis}{
+
+Shin, Yu, and Greenwood-Nimmo (2014) define the underlying asymmetric
+multiplier quantities. Davison and Hinkley (1997) supply general
+model-based residual resampling and percentile-interval principles. The
+algorithm and scope above describe this package's specific implementation;
+neither citation is a claim of validated coverage for every specification.
+}
+
 \examples{
 
 # Example usage of the bootstrap function
@@ -89,7 +175,8 @@ kardl_model <- kardl(
   mode = c(1, 2, 3, 0)
 )
 
-# Perform bootstrap with specific variables for plotting.
+# API smoke example only: five draws are not enough for interval inference.
+# Use at least 1,000 replications for reported results.
 boot <- bootstrap(kardl_model,
   horizon = 40, level = 95, min_prob = 0,
   replications = 5, seed = 123L
@@ -124,6 +211,7 @@ plot(boot, variable = "drivers", title = "")
 \dontshow{if (requireNamespace("magrittr", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 library(magrittr)
 
+# API smoke example only; increase replications for interval inference.
 Seatbelts \%>\%
   kardl(DriversKilled ~ drivers + asym(PetrolPrice) + trend,
     maxlag = 2,
@@ -132,6 +220,17 @@ Seatbelts \%>\%
   bootstrap(replications = 5) \%>\%
   plot(variable = "PetrolPrice")
 \dontshow{\}) # examplesIf}
+}
+\references{
+Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+cointegration and dynamic multipliers in a nonlinear ARDL framework.
+In R. C. Sickles and W. C. Horrace (eds.), \emph{Festschrift in Honor of
+Peter Schmidt: Econometric Methods and Applications}, pp. 281--314.
+Springer. \doi{10.1007/978-1-4899-8008-3_9}.
+
+Davison, A. C. and Hinkley, D. V. (1997).
+\emph{Bootstrap Methods and their Application}. Cambridge University Press.
+\doi{10.1017/CBO9780511802843}.
 }
 \seealso{
 \code{\link{mplier}} for calculating dynamic multipliers

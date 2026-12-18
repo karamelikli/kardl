@@ -12,7 +12,8 @@ kardl(
   criterion = NULL,
   different_asym_lag = NULL,
   batch = NULL,
-  ...
+  ...,
+  selection_sample = "candidate"
 )
 }
 \arguments{
@@ -52,8 +53,16 @@ decomposition in both dynamics.
 }
 }
 
-A \strong{trend} term may be included to capture deterministic linear
-time trends by simply adding \code{trend} to the formula.
+A bare \code{trend} term generates the observation index \code{1, ..., n}
+as a deterministic linear time trend. If the data already contain a column
+named \code{trend}, this syntax raises an error rather than silently using
+that column. Use \code{deterministic(trend)} without a bare \code{trend}
+to include the supplied column as a fixed control; this does not activate
+the generated-trend flag used for automatic bounds-case selection.
+Rename the column to use it as a response or dynamic regressor, or to include
+it alongside a generated trend. Dot notation excludes the reserved name
+\code{trend}; include it explicitly via \code{deterministic(trend)} if
+needed.
 
 The formula also supports the use of \code{.} to represent all available
 regressors in the supplied data (excluding the dependent variable),
@@ -99,7 +108,8 @@ function will internally handle the construction of lagged and differenced
 variables as needed for ARDL and NARDL estimation.}
 
 \item{maxlag}{An integer specifying the maximum number of lags to be
-considered for the model. The default value is \code{4}. This
+considered for the model. The factory setting is \code{4L};
+\code{NULL} inherits the current setting. This
 parameter sets an upper limit on the lag length during the model
 estimation process.
 
@@ -124,12 +134,26 @@ dataset and the context of the analysis:
 \item For datasets with more observations or longer-term patterns, larger
 values (e.g., \code{maxlag = 8}) may be appropriate, though this increases
 computational time.
-}}
+}
+
+Grid search modes \code{"grid"} and \code{"grid_custom"} require
+\code{maxlag >= 2}. They enumerate lagged dependent differences from 1 to
+\code{maxlag - 1}, and regressor differences from 0 to \code{maxlag - 1}.
+A value of 1 gives an empty grid and is rejected explicitly. Use a numeric
+\code{mode} vector to specify the desired lags directly. These lag counts
+refer to differences in the conditional ECM, not the levels-ARDL orders.
+Function-valued criteria use \code{"quick"} or \code{"grid_custom"};
+the tabulated \code{"grid"} mode supports built-in criteria only.}
 
 \item{mode}{Specifies the mode of estimation and output control. This
 parameter determines how the function handles lag estimation and what
 kind of feedback or control is provided during the process. The
 available options are:
+Automatic modes require one non-missing character value without
+dimensions: \code{"quick"}, \code{"grid"} or \code{"grid_custom"}.
+Multiple names, unknown names, and character matrices/arrays are
+rejected before lag selection. Numeric fixed-lag orders are described
+below.
 
 \itemize{
 \item \strong{"quick"} (default):
@@ -180,8 +204,17 @@ or BIC). For more information on available criteria, see the
 \itemize{
 \item When using a numeric vector, ensure the order of lag values matches
 the variables in your formula.
-\item If using named vectors, double-check the variable names to avoid
-mismatches or unintended results.
+\item Fixed lag orders must be a nonempty, finite plain numeric vector with
+integer or double storage, no class and no matrix/array dimensions.
+Factors, dates, date-times, durations and \code{AsIs} objects are refused
+before arithmetic; class or unit information is not silently stripped.
+Supply ordinary numeric lag counts after checking their meaning. Existing
+whole-number and nonnegative requirements still apply.
+\item Named vectors must give each expected model component exactly once,
+with no missing, empty, duplicate or unknown names. Reordered valid names
+are supported. The error lists expected names, including the dependent
+variable and separate positive/negative short-run components. Fixed
+deterministic controls do not consume lag-vector entries.
 \item This mode bypasses the automatic lag optimization and assumes the
 user-defined lags are correct.
 }
@@ -214,7 +247,19 @@ Please visit the \code{\link{model_criterion}} function documentation
 for more details on using custom criteria.}
 
 \item{different_asym_lag}{A logical value indicating whether to allow
-different lag lengths for positive and negative decompositions.}
+different lag lengths for the positive and negative partial-sum
+decompositions of asymmetric regressors.
+\itemize{
+\item \code{TRUE} (default): positive and negative branches may
+receive different lag orders within the chosen search.
+\item \code{FALSE}: the same lag order is imposed on both branches.
+}
+When \code{different_asym_lag = TRUE} the short-run symmetry test
+(see \code{\link{symmetrytest}}) compares the cumulative sums of the
+two branches, which may contain unequal numbers of coefficients.
+Lag selection is performed on the same data that is subsequently
+used for the symmetry test; the reported test statistic does not
+account for this selection.}
 
 \item{batch}{A string specifying the batch processing configuration in the
 format "current_batch/total_batches". If a user utilize grid or
@@ -228,6 +273,13 @@ performed in a single batch.}
 \item{...}{Additional arguments that can be passed to the function. These
 arguments can be used to specify other settings or parameters that
 are not explicitly defined in the main arguments.}
+
+\item{selection_sample}{A fully named, per-call policy: \code{"candidate"}
+retains existing candidate-specific rows (default); \code{"common"}
+uses complete cases of the maximum-lag union of the automatic search.
+It is not a \code{kardl_set()} option. Common mode requires unweighted
+OLS without forwarded weights, offset, subset or na.action; numeric
+fixed-lag mode is not supported with this policy.}
 }
 \value{
 An object of class \code{kardl_lm} containing the estimated ARDL or
@@ -261,8 +313,18 @@ It allows for flexible specification of variables, including deterministic
 terms, asymmetric variables, and trend components.
 The function also supports automatic lag selection using various information
 criteria.
+By default, lag candidates may use different effective response rows.
+Set \code{selection_sample = "common"} to fit all evaluated candidates
+and the selected refit on one response-row set. Dividing scores by sample
+size alone does not establish different-data likelihood comparability.
+See \code{\link{model_criterion}} for score definitions and AICc counts.
 }
 \details{
+The original estimation call is stored in \code{est_info$original_call} and
+displayed
+by \code{print()} and \code{summary()}. The internal \code{lm()} call remains
+in \code{call}; resolved settings are recorded in \code{args_info}.
+
 The general formula for the long-run model is specified as follows:
 \deqn{
 \begin{aligned}
@@ -324,6 +386,87 @@ In addition, the suffixes \code{_POS} and \code{_NEG} indicate the positive
 and negative partial sum components of a variable, respectively.
 This notation is used by default and remains valid unless modified through
 the \code{kardl_set()} function.
+}
+
+\section{Defaults and settings precedence}{
+
+The \code{NULL} defaults in the signature mean inherit the current value
+from \code{\link{kardl_set}}. An explicit non-NULL argument takes precedence
+over that setting. Initial (factory) settings are \code{maxlag = 4L},
+\code{mode = "quick"}, \code{criterion = "AIC"},
+\code{different_asym_lag = TRUE}, and \code{batch = "1/1"}.
+Formula and data have no factory values and must be supplied in the call
+or stored settings. Inspect settings with \code{\link{kardl_get}} and
+restore factory values with \code{\link{kardl_reset}}. For reproducible
+scripts, specify the modeling arguments explicitly or reset settings first.
+}
+
+\section{Methodological basis}{
+
+The linear ARDL and long-run normalization follow Pesaran and Shin (1999).
+The unrestricted conditional ECM and its bounds-testing framework are
+from Pesaran, Shin, and Smith (2001); see \code{\link{pssf}} and
+\code{\link{psst}} for the actual restrictions and reference-table scope.
+Positive/negative partial sums and short-/long-run asymmetry follow Shin,
+Yu, and Greenwood-Nimmo (2014). Formula role combinations and separate
+component lag searches are package interfaces to these fitted equations;
+these references do not validate every selected specification or imply
+that asymmetry establishes cointegration.
+}
+
+\section{Selection sample}{
+
+The common policy constructs all lags, partial sums and generated trends
+before choosing response rows. Its lag ceiling is \code{maxlag} for quick
+selection and \code{maxlag - 1} for both grids. Complete cases include the
+response, all candidate level/difference columns and deterministic controls.
+The mask covers the whole search even when a grid batch evaluates only part
+of it; quick remains a heuristic and is not guaranteed to find a grid
+optimum.
+Full histories and original row numbers are retained. Inspect
+\code{est_info$selection_sample} for rows, time values, effective n and
+ceiling.
+Interior omissions remain gaps; they are not imputed or compressed into
+consecutive time periods. Existing bootstrap contiguity checks still apply.
+A common row set does not establish correct dynamics, stable parameters,
+robust inference or finite-sample calibration after lag selection.
+}
+
+\section{Scope and assumptions}{
+
+The package fits one response conditional on multiple regressors through
+\code{stats::lm()}. It does not estimate a joint multivariate feedback
+system or impose instruments, exclusion/sign restrictions, or another
+structural shock identification design. Dynamic multipliers describe
+specified regressor changes conditional on that fitted equation. A policy
+rate change or positive/negative partial sum is not automatically an
+exogenous policy shock; see Nakamura and Steinsson (2018) for identification
+in macroeconomics.
+
+The conditional ARDL/bounds framework requires suitable long-run forcing
+restrictions for the conditioning regressors, a justified deterministic
+case, relevant I(0)/I(1) orders excluding I(2), and adequate disturbance
+dynamics. Feedback/endogeneity can undermine the maintained conditional
+interpretation; adding lags does not itself verify those restrictions.
+Full lag dynamics determine stability. Information-criterion selection,
+non-rejection of a diagnostic, or a negative adjustment coefficient alone
+does not establish these conditions.
+
+There is no automatic structural-break detection or time-varying coefficient
+estimation. A supplied level-shift dummy does not automatically account for
+slope or variance breaks. No high-dimensional regularization, distributed
+fitting, or heavy-tail-robust estimator/calibration is provided. Large lag
+searches can become costly as regressor counts and lag bounds grow;
+\code{batch} partitions a grid search without launching workers or combining
+partitions automatically. No large-data benchmark is claimed.
+
+Finite-moment and distribution assumptions for the chosen inference still
+matter with outliers or heavy tails. Arbitrary covariance substitutions do
+not automatically recalibrate PSS/Narayan bounds or multiplier intervals.
+The implemented \code{\link{bootstrap}} uses independent centered residuals
+conditional on regressor paths and selected lags, assumes homoskedastic
+innovations, and does not account for lag selection or provide simultaneous
+bands, robust cointegration testing, or structural identification.
 }
 
 \examples{
@@ -399,6 +542,25 @@ kardl_model_pipe <- Seatbelts \%>\%
   kardl(mode = "grid_custom", data = .)
 kardl_model_pipe
 \dontshow{\}) # examplesIf}
+}
+\references{
+Pesaran, M. H. and Shin, Y. (1999). An autoregressive distributed-lag
+modelling approach to cointegration analysis. In S. Strom (ed.),
+\emph{Econometrics and Economic Theory in the 20th Century}, pp. 371--413.
+Cambridge University Press. \doi{10.1017/CCOL521633230.011}.
+
+Pesaran, M. H., Shin, Y., and Smith, R. J. (2001). Bounds testing approaches
+to the analysis of level relationships. Journal of Applied Econometrics,
+16(3), 289--326. \doi{10.1002/jae.616}.
+
+Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+cointegration and dynamic multipliers in a nonlinear ARDL framework.
+In R. C. Sickles and W. C. Horrace (eds.), \emph{Festschrift in Honor of
+Peter Schmidt: Econometric Methods and Applications}, pp. 281--314.
+Springer. \doi{10.1007/978-1-4899-8008-3_9}.
+
+Nakamura, E. and Steinsson, J. (2018). Identification in macroeconomics.
+Journal of Economic Perspectives, 32(3), 59--86. \doi{10.1257/jep.32.3.59}.
 }
 \seealso{
 \code{\link{ecm}}, \code{\link{kardl_set}},

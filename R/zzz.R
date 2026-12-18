@@ -17,8 +17,11 @@
   long_coef = "L{lag}.{var_name}",
   short_coef = "L{lag}.d.{var_name}",
   batch = "1/1",
-  print_wrap = NULL
+  print_wrap = NULL,
+  lag_notation = "kardl"
 )
+
+.kardl_lag_notations <- c("kardl", "dynlm", "eviews", "stata", "math")
 
 # Initialize the environment with defaults
 local({
@@ -40,14 +43,46 @@ local({
 #'
 #' @return If no arguments are provided, returns all options as a list. If named
 #'  arguments are provided, sets those options and returns the updated list.
+#' @section Lag and difference notation:
+#' Set `lag_notation` to one of the following case-sensitive values.
+#' The setting is read when a fitted model or summary is printed, so it applies
+#' to summaries made before the setting changed. It also applies to printed
+#' long-run coefficients and bounds and symmetry hypotheses.
+#'
+#' | Setting | First lag | First difference | Difference at t-1 | Difference at
+#' t-2 |
+#' | --- | --- | --- | --- | --- |
+#' | `"kardl"` (default) | `L1.x` | `L0.d.x` | `L1.d.x` | `L2.d.x` |
+#' | `"dynlm"` | `L(x, 1)` | `d(x)` | `L(d(x), 1)` | `L(d(x), 2)` |
+#' | `"eviews"` | `x(-1)` | `D(x)` | `D(x(-1))` | `D(x(-2))` |
+#' | `"stata"` | `L.x` | `D.x` | `LD.x` | `L2D.x` |
+#' | `"math"` | `x[t-1]` | \eqn{\Delta\mathrm{x[t]}}{Δx[t]} |
+#' \eqn{\Delta\mathrm{x[t-1]}}{Δx[t-1]} | \eqn{\Delta\mathrm{x[t-2]}}{Δx[t-2]} |
+#'
+#' The styles follow [dynlm formula and coefficient
+#' notation](https://cran.r-project.org/package=dynlm), [EViews expression
+#' notation](https://www.eviews.com/help/helpintro.html)
+#' with uppercase `D`, and [Stata time-series operator
+#' syntax](https://www.stata.com/manuals/u.pdf) in its uppercase canonical form.
+#' The mathematical style uses UTF-8 Greek capital delta (U+0394). In
+#' non-UTF-8 locales it uses ASCII `D `, as in `D x[t-1]`. A lagged difference
+#' is a first difference evaluated at an earlier time.
+#'
+#' Printed coefficient labels retain asymmetric component names such as
+#' `x_POS` and `x_NEG`. A supplied or ambiguous name keeps its original label.
+#' The fitted formula, call, model matrix, and names returned by `coef()`,
+#' `vcov()`, and `kardl_extract()` keep their fit-time form. With alternate
+#' styles,
+#' coefficient tables can exceed `print_wrap` to keep each row aligned.
 #' @seealso  \code{\link{kardl_get}}, \code{\link{kardl_reset}}
 #'
-#' @srrstats {G2.3a} Package-level option names are validated against a
-#' predefined list of acceptable values; invalid names produce an informative
-#' error.
-#' @srrstats {G2.4} Default argument values for `formula`, `data`, `maxlag`,
-#' `mode`, `criterion`, and `different_asym_lag` are stored centrally and merged
-#' with function arguments at call time.
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.4} Provide appropriate mechanisms to convert between different
+#'   data types.
+#' Evidence: R/prepare.R; R/miscellaneous.R.
 #' @export
 #' @examples
 #' # Get default options
@@ -74,8 +109,14 @@ local({
 #' # Reset to defaults after demonstrating custom settings
 #' kardl_reset()
 #'
-
-
+#' # Change notation after fitting and summarizing
+#' fit <- kardl(DriversKilled ~ PetrolPrice, Seatbelts, mode = c(1, 2))
+#' fit_summary <- summary(fit)
+#' kardl_set(lag_notation = "dynlm")
+#' print(fit)
+#' kardl_set(lag_notation = "math")
+#' print(fit_summary)
+#' kardl_reset()
 kardl_set <- function(...) {
   args <- list(...)
 
@@ -86,6 +127,21 @@ kardl_set <- function(...) {
       stop(sprintf("Invalid option(s): %s", toString(invalid)),
         call. = FALSE
       )
+    }
+
+    if ("lag_notation" %in% names(args)) {
+      for (notation in args[names(args) == "lag_notation"]) {
+        if (!is.character(notation) || length(notation) != 1L ||
+              !is.null(dim(notation)) || !notation %in% .kardl_lag_notations) {
+          stop(
+            paste0(
+              "Invalid value for `lag_notation`. ",
+              'Use "kardl", "dynlm", "eviews", "stata", or "math".'
+            ),
+            call. = FALSE
+          )
+        }
+      }
     }
 
     # Assign new values
@@ -134,9 +190,10 @@ kardl_set <- function(...) {
 #'
 #' @seealso \code{\link{kardl_set}}, \code{\link{kardl_reset}}
 #'
-#' @srrstats {G2.3a} Requested option names are validated against the predefined
-#'  settings list; unknown names produce an informative error.
-#'
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
 kardl_get <- function(...) {
   names_requested <- c(...)
 

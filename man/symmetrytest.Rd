@@ -67,14 +67,11 @@ whether the effects of positive and negative changes in independent variables
 are statistically different.
 }
 \details{
-This function evaluates whether the inclusion of a particular variable in the
-model follows a linear relationship or exhibits a non-linear pattern. By
-analyzing the behavior of the variable, the function helps to identify if the
-relationship between the variable and the outcome of interest adheres to a
-straight-line assumption or if it deviates, indicating a non-linear
-interaction. This distinction is important in model specification, as it
-ensures that the variable is appropriately represented, which can enhance the
-model's accuracy and predictive performance.
+The tests assess equality of the included positive/negative long-run
+slopes and equality of the sums of short-run difference coefficients.
+They do not test for every form of nonlinearity. Non-rejection is not
+proof of symmetry, and cumulative short-run symmetry does not require
+coefficient equality at each individual lag.
 
 The symmetry test is a statistical procedure used to assess the presence of
 symmetry in the relationship between variables in a model. It is particularly
@@ -108,22 +105,53 @@ variables in a kardl model. It uses the \code{\link[nlWaldTest]{nlWaldtest}}
 function from the \pkg{nlWaldTest} package for long-run variables and the
 \code{\link[car]{linearHypothesis}} function from the \pkg{car} package for
 short-run variables.
-The hypotheses for the long-run variables are:
+
+\strong{Long-run symmetry (ratio parameterisation)}
+
+The long-run test is performed on the long-run coefficients
+(ratio form) rather than on the unrestricted level coefficients:
 \deqn{
     H_{0}: -\frac{\eta^{+}_{1}}{\eta_{0}} = -\frac{\eta^{-}_{1}}{\eta_{0}}
 }
 \deqn{
     H_{1}: -\frac{\eta^{+}_{1}}{\eta_{0}} \neq -\frac{\eta^{-}_{1}}{\eta_{0}}
 }
+For \eqn{\eta_0 \neq 0}, this null is algebraically equivalent to
+\eqn{\eta_1^{+} = \eta_1^{-}}. The implemented Wald statistic uses the
+gradient of the ratio-form restriction. Wald statistics are not invariant
+to nonlinear reparameterisation, so its finite-sample value can differ
+from that obtained from the linear coefficient-difference restriction.
+This implementation does not establish superior size or power for either
+parameterisation. Near-zero adjustment coefficients can make the ratio
+and its local approximation unreliable.
 
-The hypotheses for the short-run variables are:
+\strong{Short-run symmetry}
+
+The short-run hypotheses are:
 \deqn{
   H_{0}: \sum_{j = 0}^{q}{\beta^{+}_{j}} = \sum_{j = 0}^{m}{\beta^{-}_{j}}
 }
 \deqn{
   H_{1}: \sum_{j = 0}^{q}{\beta^{+}_{j}} \neq \sum_{j = 0}^{m}{\beta^{-}_{j}}
 }
+Note that the lag orders \eqn{q} and \eqn{m} may differ when
+\code{different_asym_lag = TRUE} (the default). In that case the restriction
+compares the cumulative sum of the positive-branch coefficients with the
+cumulative sum of the negative-branch coefficients, which may contain an
+unequal number of terms. This is a cumulative restriction, not equality
+of the coefficients at every lag. The test statistic does not adjust for
+the fact that the lag structure itself was selected on the same sample.
 }
+\section{Methodological basis}{
+
+The symmetry restrictions follow Shin, Yu, and Greenwood-Nimmo (2014).
+Long-run restrictions are tested as nonlinear functions of estimated
+coefficients; short-run restrictions compare included coefficient sums.
+The Wald calculation uses the fitted coefficient covariance and a local
+approximation for nonlinear restrictions. The selected F or chi-squared
+reference is not a bootstrap test of cointegration.
+}
+
 \examples{
 kardl_model <- kardl(
   DriversKilled ~ Lasym(drivers + PetrolPrice) + Sas(PetrolPrice) +
@@ -188,10 +216,11 @@ symmetrytest(kardl_model, selected_vars = c("drivers", "PetrolPrice"))
 symmetrytest(kardl_model, type = "Chisq")
 }
 \references{
-Shin, Y., Yu, B., & Greenwood-Nimmo, M. (2014). Modelling asymmetric
+Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
 cointegration and dynamic multipliers in a nonlinear ARDL framework.
-Festschrift in honor of Peter Schmidt: Econometric methods and applications,
-281-314.
+In R. C. Sickles and W. C. Horrace (eds.), \emph{Festschrift in Honor of
+Peter Schmidt: Econometric Methods and Applications}, pp. 281--314.
+Springer. \doi{10.1007/978-1-4899-8008-3_9}.
 }
 \seealso{
 \code{\link{kardl}}, \code{\link{pssf}}, \code{\link{psst}},

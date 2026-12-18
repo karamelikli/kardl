@@ -21,7 +21,8 @@ imf_example_data
 
 This dataset is \strong{deprecated} and is provided for testing purposes only
 for versions of \pkg{kardl} before 2.0.5. It is retained for backward
-compatibility.
+compatibility. Now the \strong{Seatbelts} dataset is used for testing
+purposes. Please use the Seatbelts dataset instead.
 }
 \examples{
 data(imf_example_data)

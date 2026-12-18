@@ -7,7 +7,13 @@ Nonlinear ARDL (NARDL) model based on the provided data and model
 formula. It allows for flexible specification of variables, including
 deterministic terms, asymmetric variables, and trend components. The
 function also supports automatic lag selection using various information
-criteria.
+criteria. By default, lag candidates may use different effective
+response rows. Set `selection_sample = "common"` to fit all evaluated
+candidates and the selected refit on one response-row set. Dividing
+scores by sample size alone does not establish different-data likelihood
+comparability. See
+[`model_criterion`](https://karamelikli.github.io/kardl/reference/model_criterion.md)
+for score definitions and AICc counts.
 
 ## Usage
 
@@ -20,7 +26,8 @@ kardl(
   criterion = NULL,
   different_asym_lag = NULL,
   batch = NULL,
-  ...
+  ...,
+  selection_sample = "candidate"
 )
 ```
 
@@ -62,8 +69,16 @@ kardl(
       `Asymmetric(x1 + x3)` applies asymmetric decomposition in both
       dynamics.
 
-  A **trend** term may be included to capture deterministic linear time
-  trends by simply adding `trend` to the formula.
+  A bare `trend` term generates the observation index `1, ..., n` as a
+  deterministic linear time trend. If the data already contain a column
+  named `trend`, this syntax raises an error rather than silently using
+  that column. Use `deterministic(trend)` without a bare `trend` to
+  include the supplied column as a fixed control; this does not activate
+  the generated-trend flag used for automatic bounds-case selection.
+  Rename the column to use it as a response or dynamic regressor, or to
+  include it alongside a generated trend. Dot notation excludes the
+  reserved name `trend`; include it explicitly via
+  `deterministic(trend)` if needed.
 
   The formula also supports the use of `.` to represent all available
   regressors in the supplied data (excluding the dependent variable),
@@ -109,8 +124,9 @@ kardl(
 - maxlag:
 
   An integer specifying the maximum number of lags to be considered for
-  the model. The default value is `4`. This parameter sets an upper
-  limit on the lag length during the model estimation process.
+  the model. The factory setting is `4L`; `NULL` inherits the current
+  setting. This parameter sets an upper limit on the lag length during
+  the model estimation process.
 
   ***details***
 
@@ -136,12 +152,24 @@ kardl(
     values (e.g., `maxlag = 8`) may be appropriate, though this
     increases computational time.
 
+  Grid search modes `"grid"` and `"grid_custom"` require `maxlag >= 2`.
+  They enumerate lagged dependent differences from 1 to `maxlag - 1`,
+  and regressor differences from 0 to `maxlag - 1`. A value of 1 gives
+  an empty grid and is rejected explicitly. Use a numeric `mode` vector
+  to specify the desired lags directly. These lag counts refer to
+  differences in the conditional ECM, not the levels-ARDL orders.
+  Function-valued criteria use `"quick"` or `"grid_custom"`; the
+  tabulated `"grid"` mode supports built-in criteria only.
+
 - mode:
 
   Specifies the mode of estimation and output control. This parameter
   determines how the function handles lag estimation and what kind of
   feedback or control is provided during the process. The available
-  options are:
+  options are: Automatic modes require one non-missing character value
+  without dimensions: `"quick"`, `"grid"` or `"grid_custom"`. Multiple
+  names, unknown names, and character matrices/arrays are rejected
+  before lag selection. Numeric fixed-lag orders are described below.
 
   - **"quick"** (default): Displays progress and messages in the console
     while the function estimates the optimal lag values. This mode is
@@ -191,8 +219,20 @@ kardl(
     - When using a numeric vector, ensure the order of lag values
       matches the variables in your formula.
 
-    - If using named vectors, double-check the variable names to avoid
-      mismatches or unintended results.
+    - Fixed lag orders must be a nonempty, finite plain numeric vector
+      with integer or double storage, no class and no matrix/array
+      dimensions. Factors, dates, date-times, durations and `AsIs`
+      objects are refused before arithmetic; class or unit information
+      is not silently stripped. Supply ordinary numeric lag counts after
+      checking their meaning. Existing whole-number and nonnegative
+      requirements still apply.
+
+    - Named vectors must give each expected model component exactly
+      once, with no missing, empty, duplicate or unknown names.
+      Reordered valid names are supported. The error lists expected
+      names, including the dependent variable and separate
+      positive/negative short-run components. Fixed deterministic
+      controls do not consume lag-vector entries.
 
     - This mode bypasses the automatic lag optimization and assumes the
       user-defined lags are correct.
@@ -232,7 +272,20 @@ kardl(
 - different_asym_lag:
 
   A logical value indicating whether to allow different lag lengths for
-  positive and negative decompositions.
+  the positive and negative partial-sum decompositions of asymmetric
+  regressors.
+
+  - `TRUE` (default): positive and negative branches may receive
+    different lag orders within the chosen search.
+
+  - `FALSE`: the same lag order is imposed on both branches.
+
+  When `different_asym_lag = TRUE` the short-run symmetry test (see
+  [`symmetrytest`](https://karamelikli.github.io/kardl/reference/symmetrytest.md))
+  compares the cumulative sums of the two branches, which may contain
+  unequal numbers of coefficients. Lag selection is performed on the
+  same data that is subsequently used for the symmetry test; the
+  reported test statistic does not account for this selection.
 
 - batch:
 
@@ -249,6 +302,16 @@ kardl(
   Additional arguments that can be passed to the function. These
   arguments can be used to specify other settings or parameters that are
   not explicitly defined in the main arguments.
+
+- selection_sample:
+
+  A fully named, per-call policy: `"candidate"` retains existing
+  candidate-specific rows (default); `"common"` uses complete cases of
+  the maximum-lag union of the automatic search. It is not a
+  [`kardl_set()`](https://karamelikli.github.io/kardl/reference/kardl_set.md)
+  option. Common mode requires unweighted OLS without forwarded weights,
+  offset, subset or na.action; numeric fixed-lag mode is not supported
+  with this policy.
 
 ## Value
 
@@ -290,6 +353,12 @@ model. The object includes the following components:
   estimated ARDL or NARDL model.
 
 ## Details
+
+The original estimation call is stored in `est_info$original_call` and
+displayed by [`print()`](https://rdrr.io/r/base/print.html) and
+[`summary()`](https://rdrr.io/r/base/summary.html). The internal
+[`lm()`](https://rdrr.io/r/stats/lm.html) call remains in `call`;
+resolved settings are recorded in `args_info`.
 
 The general formula for the long-run model is specified as follows: \$\$
 \begin{aligned} \Delta {y}\_t = c + \eta \_0 {y}\_{t-1} +
@@ -364,6 +433,115 @@ the
 [`kardl_set()`](https://karamelikli.github.io/kardl/reference/kardl_set.md)
 function.
 
+## Defaults and settings precedence
+
+The `NULL` defaults in the signature mean inherit the current value from
+[`kardl_set`](https://karamelikli.github.io/kardl/reference/kardl_set.md).
+An explicit non-NULL argument takes precedence over that setting.
+Initial (factory) settings are `maxlag = 4L`, `mode = "quick"`,
+`criterion = "AIC"`, `different_asym_lag = TRUE`, and `batch = "1/1"`.
+Formula and data have no factory values and must be supplied in the call
+or stored settings. Inspect settings with
+[`kardl_get`](https://karamelikli.github.io/kardl/reference/kardl_get.md)
+and restore factory values with
+[`kardl_reset`](https://karamelikli.github.io/kardl/reference/kardl_reset.md).
+For reproducible scripts, specify the modeling arguments explicitly or
+reset settings first.
+
+## Methodological basis
+
+The linear ARDL and long-run normalization follow Pesaran and Shin
+(1999). The unrestricted conditional ECM and its bounds-testing
+framework are from Pesaran, Shin, and Smith (2001); see
+[`pssf`](https://karamelikli.github.io/kardl/reference/pssf.md) and
+[`psst`](https://karamelikli.github.io/kardl/reference/psst.md) for the
+actual restrictions and reference-table scope. Positive/negative partial
+sums and short-/long-run asymmetry follow Shin, Yu, and Greenwood-Nimmo
+(2014). Formula role combinations and separate component lag searches
+are package interfaces to these fitted equations; these references do
+not validate every selected specification or imply that asymmetry
+establishes cointegration.
+
+## Selection sample
+
+The common policy constructs all lags, partial sums and generated trends
+before choosing response rows. Its lag ceiling is `maxlag` for quick
+selection and `maxlag - 1` for both grids. Complete cases include the
+response, all candidate level/difference columns and deterministic
+controls. The mask covers the whole search even when a grid batch
+evaluates only part of it; quick remains a heuristic and is not
+guaranteed to find a grid optimum. Full histories and original row
+numbers are retained. Inspect `est_info$selection_sample` for rows, time
+values, effective n and ceiling. Interior omissions remain gaps; they
+are not imputed or compressed into consecutive time periods. Existing
+bootstrap contiguity checks still apply. A common row set does not
+establish correct dynamics, stable parameters, robust inference or
+finite-sample calibration after lag selection.
+
+## Scope and assumptions
+
+The package fits one response conditional on multiple regressors through
+[`stats::lm()`](https://rdrr.io/r/stats/lm.html). It does not estimate a
+joint multivariate feedback system or impose instruments, exclusion/sign
+restrictions, or another structural shock identification design. Dynamic
+multipliers describe specified regressor changes conditional on that
+fitted equation. A policy rate change or positive/negative partial sum
+is not automatically an exogenous policy shock; see Nakamura and
+Steinsson (2018) for identification in macroeconomics.
+
+The conditional ARDL/bounds framework requires suitable long-run forcing
+restrictions for the conditioning regressors, a justified deterministic
+case, relevant I(0)/I(1) orders excluding I(2), and adequate disturbance
+dynamics. Feedback/endogeneity can undermine the maintained conditional
+interpretation; adding lags does not itself verify those restrictions.
+Full lag dynamics determine stability. Information-criterion selection,
+non-rejection of a diagnostic, or a negative adjustment coefficient
+alone does not establish these conditions.
+
+There is no automatic structural-break detection or time-varying
+coefficient estimation. A supplied level-shift dummy does not
+automatically account for slope or variance breaks. No high-dimensional
+regularization, distributed fitting, or heavy-tail-robust
+estimator/calibration is provided. Large lag searches can become costly
+as regressor counts and lag bounds grow; `batch` partitions a grid
+search without launching workers or combining partitions automatically.
+No large-data benchmark is claimed.
+
+Finite-moment and distribution assumptions for the chosen inference
+still matter with outliers or heavy tails. Arbitrary covariance
+substitutions do not automatically recalibrate PSS/Narayan bounds or
+multiplier intervals. The implemented
+[`bootstrap`](https://karamelikli.github.io/kardl/reference/bootstrap.md)
+uses independent centered residuals conditional on regressor paths and
+selected lags, assumes homoskedastic innovations, and does not account
+for lag selection or provide simultaneous bands, robust cointegration
+testing, or structural identification.
+
+## References
+
+Pesaran, M. H. and Shin, Y. (1999). An autoregressive distributed-lag
+modelling approach to cointegration analysis. In S. Strom (ed.),
+*Econometrics and Economic Theory in the 20th Century*, pp. 371–413.
+Cambridge University Press.
+[doi:10.1017/CCOL521633230.011](https://doi.org/10.1017/CCOL521633230.011)
+.
+
+Pesaran, M. H., Shin, Y., and Smith, R. J. (2001). Bounds testing
+approaches to the analysis of level relationships. Journal of Applied
+Econometrics, 16(3), 289–326.
+[doi:10.1002/jae.616](https://doi.org/10.1002/jae.616) .
+
+Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+cointegration and dynamic multipliers in a nonlinear ARDL framework. In
+R. C. Sickles and W. C. Horrace (eds.), *Festschrift in Honor of Peter
+Schmidt: Econometric Methods and Applications*, pp. 281–314. Springer.
+[doi:10.1007/978-1-4899-8008-3_9](https://doi.org/10.1007/978-1-4899-8008-3_9)
+.
+
+Nakamura, E. and Steinsson, J. (2018). Identification in macroeconomics.
+Journal of Economic Perspectives, 32(3), 59–86.
+[doi:10.1257/jep.32.3.59](https://doi.org/10.1257/jep.32.3.59) .
+
 ## See also
 
 [`ecm`](https://karamelikli.github.io/kardl/reference/ecm.md),
@@ -402,7 +580,7 @@ kardl_model_grid
 #> 
 #> 
 #> Call:
-#> lm(formula = my_formula, data = model_data)
+#> kardl(mode = "grid_custom", criterion = "BIC", batch = "2/3")
 #> 
 #> Coefficients:
 #>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  
@@ -425,7 +603,7 @@ kardl_model2
 #> 
 #> 
 #> Call:
-#> lm(formula = my_formula, data = model_data)
+#> kardl(mode = c(2, 1, 1, 3))
 #> 
 #> Coefficients:
 #>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  
@@ -446,7 +624,7 @@ kardl_model2
 summary(kardl_model2)
 #> 
 #> Call:
-#> lm(formula = my_formula, data = model_data)
+#> kardl(mode = c(2, 1, 1, 3))
 #> 
 #> Residuals:
 #>     Min      1Q  Median      3Q     Max 
@@ -490,7 +668,7 @@ fit_bic
 #> 
 #> 
 #> Call:
-#> lm(formula = my_formula, data = model_data)
+#> kardl(formula = DriversKilled ~ . + deterministic(law))
 #> 
 #> Coefficients:
 #>        (Intercept)    L1.DriversKilled          L1.drivers            L1.front  
@@ -516,7 +694,8 @@ kardl(DriversKilled ~ PetrolPrice + drivers + Lasymmetric(PetrolPrice),
 #> 
 #> 
 #> Call:
-#> lm(formula = my_formula, data = model_data)
+#> kardl(formula = DriversKilled ~ PetrolPrice + drivers + Lasymmetric(PetrolPrice), 
+#>     data = Seatbelts, maxlag = 3, mode = "grid_custom")
 #> 
 #> Coefficients:
 #>            (Intercept)        L1.DriversKilled  L1.asyP_PetrolPrice_PP  
@@ -536,7 +715,7 @@ kardl(mode = "grid_custom")
 #> 
 #> 
 #> Call:
-#> lm(formula = my_formula, data = model_data)
+#> kardl(mode = "grid_custom")
 #> 
 #> Coefficients:
 #>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  
@@ -557,7 +736,7 @@ kardl(mode = c(1, 2, 3, 0))
 #> 
 #> 
 #> Call:
-#> lm(formula = my_formula, data = model_data)
+#> kardl(mode = c(1, 2, 3, 0))
 #> 
 #> Coefficients:
 #>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  
@@ -606,7 +785,7 @@ kardl_model_pipe
 #> 
 #> 
 #> Call:
-#> lm(formula = my_formula, data = model_data)
+#> kardl(data = ., mode = "grid_custom")
 #> 
 #> Coefficients:
 #>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  

@@ -41,6 +41,9 @@ kardl_get()
 #> $long_coef
 #> [1] "L{lag}.{var_name}"
 #> 
+#> $lag_notation
+#> [1] "kardl"
+#> 
 #> $maxlag
 #> [1] 2
 #> 
@@ -56,7 +59,7 @@ kardl_get()
 #> $formula
 #> DriversKilled ~ PetrolPrice + drivers + Asymmetr(PetrolPrice) + 
 #>     deterministic(law) + trend
-#> <environment: 0x5a7f9e0fd518>
+#> <environment: 0x5e842bab19f8>
 #> 
 #> $print_wrap
 #> NULL

@@ -1,5 +1,5 @@
 
-# KARDL <img src="man/figures/KARDL.png" align="right"/>
+# KARDL <img src="man/figures/KARDL.png" alt="kardl package logo" align="right"/>
 
 [![R-CMD-check](https://github.com/karamelikli/kardl/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/karamelikli/kardl/actions/workflows/R-CMD-check.yaml) 
 [![GitHub version](https://img.shields.io/github/v/release/karamelikli/kardl)](https://github.com/karamelikli/kardl/releases) 
@@ -7,167 +7,472 @@
 [![CRAN downloads](https://cranlogs.r-pkg.org/badges/kardl)](https://cran.r-project.org/package=kardl) 
 [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 
+
 ## Introduction
 
-The `kardl` package is an R tool for estimating symmetric and asymmetric Autoregressive Distributed Lag (ARDL) and Nonlinear ARDL (NARDL) models, designed for econometricians and researchers analyzing cointegration and dynamic relationships in time series data. It offers flexible model specifications, allowing users to include deterministic variables, asymmetric effects for short- and long-run dynamics, and trend components. The package supports customizable lag structures, model selection criteria (AIC, BIC, AICc, HQ), and parallel processing for computational efficiency. Key features include:
+For executed output and figures, see the [introduction vignette](https://karamelikli.github.io/kardl/articles/intro.html).
 
-- **Flexible Formula Specification**: Use `Asymmetric()`, `Lasymmetric()`, and `Sasymmetric()` to model asymmetric effects in short- and long-run dynamics, and `deterministic()` for dummy variables.
-- **Lag Optimization**: Choose between automatic lag selection (`"quick"`, `"grid"`, `"grid_custom"`) or user-defined lags.
-- **Dynamic Analysis**: Compute long-run coefficients, perform cointegration tests (PSS F, PSS t, Narayan), and ECM estimation.
+`kardl` implements established single-equation ARDL/NARDL methods in R,
+combining formula-based mixed asymmetry, lag selection, and structured
+post-estimation results. The workflow below starts with a linear model,
+introduces asymmetry, checks diagnostics and bounds restrictions, assesses
+symmetry, and then interprets long-run and dynamic responses.
 
-This vignette demonstrates how to use the `kardl()` function to estimate an asymmetric ARDL model, perform diagnostic tests, and visualize results, using economic data from Turkey. 
+The illustration uses the built-in `Seatbelts` data for Great Britain.
+The casualty measures overlap, so this is a software example rather than
+a causal policy analysis. The package does not supply structural shock
+identification or heteroskedasticity-robust bootstrap cointegration testing.
+
+## Key functions and arguments
+
+`kardl(formula = NULL, data = NULL, maxlag = NULL, mode = NULL,
+criterion = NULL, different_asym_lag = NULL, batch = NULL, ...)`
+uses formula-first syntax. An omitted or explicitly NULL argument inherits
+its current `kardl_set()` value; an explicit non-NULL argument overrides it.
+Formula and data have no factory values and must be supplied directly or
+stored first. Use `kardl_get()` to inspect settings and `kardl_reset()` to
+restore factory values. The main examples supply their modeling choices
+explicitly and retain the monthly `ts` time index.
+
+| Argument | Factory setting | Role |
+|---|---|---|
+| `formula` | NULL | Response, dynamic regressors, asymmetry, and deterministic controls. |
+| `data` | NULL | Time-ordered observations containing the formula variables. |
+| `maxlag` | `4L` | Search bound; a supplied numeric lag mode determines its own lag sizes. |
+| `mode` | `"quick"` | Quick search, exhaustive `"grid"` / `"grid_custom"` search, or a numeric lag vector. |
+| `criterion` | `"AIC"` | Built-in AIC, BIC, AICc, HQ, AdjR2, or a function of the fitted model. |
+| `different_asym_lag` | TRUE | Allow positive and negative components to receive separately selected lags. |
+| `batch` | `"1/1"` | For grid_custom, select a search partition `"m/n"`; this does not launch workers or combine their results automatically. |
+| `...` | — | Further arguments passed to the underlying estimation routine. |
+
+Both grid modes require `maxlag >= 2`: the current search ranges are
+1 through `maxlag - 1` for lagged dependent differences and 0 through
+`maxlag - 1` for regressor differences. These are conditional-ECM difference
+lags, not levels-ARDL orders. Use a numeric mode vector for explicit lag
+choices. Function-valued criteria use `quick` or `grid_custom`; the tabulated
+`grid` mode supports built-in criteria only.
+
+Formula roles are specified with `asymmetric(x)` (both runs),
+`lasymmetric(x)` (long run only), `sasymmetric(x)` (short run only),
+and `deterministic(control)`. A bare `trend` generates the observation
+index; it errors on a conflicting data column. Use `deterministic(trend)`
+alone for a supplied fixed control, or rename a supplied variable for dynamic
+use or use alongside a generated trend. Dot notation excludes the reserved
+name `trend`. A supplied fixed control does not activate the generated-trend
+flag for automatic bounds-case selection.
+
+| Workflow | Functions and interpretation |
+|---|---|
+| Estimate | `kardl(formula, data, ...)` returns classes `kardl_lm` and `lm`; inspect resolved choices through `kardl_extract()`. |
+| Diagnose and assess levels | `lmtest::bgtest()`, `pssf()`, auxiliary `psst()`, and the `narayan()` F wrapper; restrictions and reference values depend on the specification. |
+| Assess symmetry | `symmetrytest()` evaluates the documented short- and long-run restrictions. |
+| Interpret | `kardl_longrun()` and `mplier()` describe long-run and dynamic responses, subject to the fitted model and stability. |
+| Quantify dynamic asymmetry | `kardl::bootstrap()` computes conditional pointwise percentile intervals for the signed multiplier contrast. |
+| Separate estimator | `kardl::ecm(formula, data, ...)` fits a two-stage ECM; the implemented PSS reference values and bootstrap intervals do not apply to its generated residual. |
+
+Outputs are structured objects with class-specific methods and documented
+accessors, rather than the legacy flat component names. The complete
+component reference is `help("kardl_extract", package = "kardl")`.
 
 ## Installation
 
+
 `kardl` in R can easily be installed from its CRAN repository:
 
-``` r
-
+```r
 install.packages("kardl")
 library(kardl)
 ```
 
 Alternatively, you can use the `devtools` package to load directly from GitHub:
 
-``` r
-
+```r
 # Install required packages
-install.packages(c("stats", "msm", "lmtest", "nlWaldTest", "car", "strucchange", "utils"))
+install.packages(c(
+  "stats", "msm", "lmtest", "nlWaldTest", "car", "strucchange",
+  "utils", "ggplot2"
+))
 # Install kardl from GitHub
 install.packages("devtools")
 devtools::install_github("karamelikli/kardl")
 ```
 
-Load the package:
+Load the package and reset inherited settings before this standalone example:
 
-``` r
-
+```r
 library(kardl)
+kardl_reset()
 ```
 
-## Unique Features and Methodological Contributions
+## Modeling features
 
-The `kardl` package implements several methodological extensions and improvements for ARDL/NARDL modelling that go beyond standard implementations available in R and other software:
+Use mixed symmetric/asymmetric regressors, partial asymmetry, and separately
+selected positive/negative lag orders where requested. The shared F-bounds
+workflow offers PSS/Narayan critical-value selection with reported coverage
+and fallback; other software, including `dynamac`, also supplies finite-sample
+critical values. Dynamic-asymmetry intervals are conditional and pointwise.
+These are software features, without a claim to a new estimator or general
+superiority over other implementations. Search partitioning requires external
+orchestration to run concurrently.
 
-- **different_asym_lag** option: Enables different lag orders for the positive and negative partial sum decompositions in NARDL models. This provides greater flexibility than the common symmetric lag restriction used in most existing packages.
-- **Narayan cointegration test** (`narayan()`): A dedicated small-sample bounds test (Narayan, 2005) with automatic handling of critical values for cases II–V. While the test exists in the literature, its seamless integration into a full ARDL/NARDL workflow is unique in R.
-- **Symmetry tests** (`symmetrytest()`): Comprehensive Wald tests for both short-run and long-run symmetry in NARDL models.
-- **Bootstrap confidence intervals for dynamic multipliers**: Robust uncertainty quantification around short-run, long-run, and impact multipliers through resampling methods, fully integrated with asymmetric multiplier estimation.
-- Additional advanced capabilities include highly flexible formula parsing for mixed symmetric/asymmetric regressors, multiple model selection criteria (AIC, BIC, AICc, HQ), parallel processing support, and extensive post-estimation tools tailored for asymmetric analysis.
+## Worked example
 
-These features make `kardl` particularly suitable for researchers needing fine-grained control over asymmetric dynamics and small-sample inference.
+### Step 1: Data and variable roles
 
+`Seatbelts` contains monthly observations from January 1969 to December 1984.
+`DriversKilled` counts car drivers killed; `drivers` counts drivers killed
+or seriously injured and overlaps with the response. `PetrolPrice` is used
+in the dataset's native units. `law` indicates the seat-belt law period.
+The generated trend is a separate deterministic term. We keep the original
+`ts` object; the example does not convert it to a data frame.
 
-## Estimating an asymmetric ARDL Model
-
-This example estimates an asymmetric ARDL model to analyze the impact of petrol prices and driving patterns on road fatalities in the UK, using the built-in `Seatbelts` dataset with variables for DriversKilled, PetrolPrice, drivers, kms, and a seatbelt law dummy variable.
-
-### Step 1: Data Preparation
-
-The `Seatbelts` dataset contains monthly data on road casualties in Great Britain from 1969 to 1984. It is a built-in R time series dataset that can be used directly.
-
-Note: The `Seatbelts` dataset is a built-in R dataset included in the `datasets` package.
-The data can be accessed directly without any conversion.
-
-
-### Step 2: Define the Model Formula
-
-We define the model formula using R's formula syntax, incorporating asymmetric effects and deterministic variables. We use `asymmetric()` for variables with both short- and long-run asymmetry, `lasymmetric()` for long-run asymmetry, `sasymmetric()` for short-run asymmetry, and `deterministic()` for fixed dummy variables. The `trend` term includes a linear time trend in the model.
-
-``` r
-# Define the model formula
-my_formula <- DriversKilled ~ PetrolPrice + drivers + asymmetric(PetrolPrice + drivers) + deterministic(law) +
-  trend
-```
-Indeed, the formula syntax is flexible, allowing for various combinations of asymmetric and deterministic variables. The following variations of the formula are equivalent and will yield the same model specification:
-
-``` r
-same_formula <- y ~ asymmetric(x1) +
-  sasymmetric(x2 + x3) +
-  lasymmetric(x4 + x5) +
-  deterministic(dummy1) + trend
-same_formula <- y ~ asymmetric(x1) +
-  sasymmetric(x2 + x3) +
-  lasymmetric(x4 + x5) +
-  deterministic(dummy1) + trend
-same_formula <- y ~ asym(x1) + sasym(x2 + x3) + lasym(x4 + x5) +
-  det(dummy1) + trend
-same_formula <- y ~ a(x1) + s(x2 + x3) + l(x4 + x5) + d(dummy1) + trend
+```r
+data("Seatbelts", package = "datasets")
+c(start_year = start(Seatbelts)[1], end_year = end(Seatbelts)[1],
+  frequency = frequency(Seatbelts), observations = nrow(Seatbelts))
 ```
 
+### Step 2: Linear ARDL before asymmetry
 
+First fit a linear specification with a supplied lag vector. The entries
+refer to lagged differences under the package's convention; the conditional
+ECM retains the lagged levels. This introduces the basic interface before
+decomposing regressors into positive and negative components.
 
+```r
+linear_formula <- DriversKilled ~ PetrolPrice + drivers + deterministic(law) + trend
+linear_model <- kardl(linear_formula, Seatbelts, mode = c(1, 1, 1),
+  criterion = "AIC", different_asym_lag = TRUE)
+kardl_extract(linear_model, "opt_lag")
+```
 
-### Step 3: Model Estimation
+### Step 3: Specify and estimate the asymmetric model
 
-We estimate the ARDL model using different `mode` settings to demonstrate flexibility in lag selection. The `kardl()` function supports various modes: `"grid"`, `"grid_custom"`, `"quick"`, or a user-defined lag vector.
+`asymmetric(PetrolPrice + drivers)` requests both short- and long-run
+asymmetry for these regressors. The law indicator and trend stay deterministic.
+The main fitted model uses the paper's formula, AIC, and grid_custom search;
+subsequent diagnostics, restrictions, and interpretations use this same fit.
+Alternative lag modes and symbolic aliases appear after the main workflow.
 
-#### Using `mode = "grid"`
-The `"grid"` mode evaluates all lag combinations up to `maxlag` and provides console feedback.
+```r
+my_formula <- DriversKilled ~ asymmetric(PetrolPrice + drivers) +
+  deterministic(law) + trend
+```
 
-``` r
-# Set model options
-kardl_set(criterion = "BIC", different_asym_lag = TRUE, data = Seatbelts)
-# Estimate model with grid mode
-kardl_model <- kardl(
-  data = Seatbelts, formula = my_formula,
-  maxlag = 4, mode = "grid"
-)
-# View results
+```r
+kardl_model <- kardl(my_formula, Seatbelts, maxlag = 4,
+  mode = "grid_custom", criterion = "AIC", different_asym_lag = TRUE)
 kardl_model
 ```
-Summary of the model provides detailed information about the estimated coefficients, standard errors, t-values, and significance levels.
 
-``` r
+The summary gives coefficient estimates and their conventional regression
+standard errors, while dedicated accessors expose the fitted specification.
+
+```r
 # Display model summary
 summary(kardl_model)
 ```
 
+### Step 4: Diagnostics and bounds assessment
 
-#### Using User-Defined Lags
+The monthly diagnostic checks residual serial correlation through lag 12.
+A non-rejection is not proof that all assumptions hold. Bounds rejection is
+conditional on deterministic-case, integration-order, and conditioning
+assumptions; exclude I(2) variables and consider possible degenerate cases.
+The generated trend leads the automatic selection to case V. The current
+effective sample exceeds 80, so the Narayan entry reports an asymptotic
+fallback; it is the same F-statistic rather than independent evidence.
+
+```r
+serial_diagnostic <- lmtest::bgtest(kardl_model, order = 12)
+serial_diagnostic
+```
+
+Use the joint F-bounds statistic with `pssf()`, then the auxiliary signed t statistic with `psst()` as part of the testing sequence. `narayan()` is a compatibility entry point for the same F-statistic with finite-sample critical values when covered; it is not a third independent test.
+
+All bounds routes require a full-rank fitted design without aliased
+coefficients and positive residual degrees of freedom. One-sided partial
+sums or duplicate controls can prevent separate coefficient estimation;
+refit a justified specification. The package does not drop columns or lower
+`k` automatically. Sparse but full-rank designs still need substantive
+support and calibration checks; passing this preflight does not validate
+bounds inference.
+
+
+#### PSS F Bound Test
+
+The `pssf()` function computes the joint-level F-statistic. Set `critical_values = "auto"` (default), `"pss"`, or `"narayan"`. Automatic selection uses the fitted observation count and the implemented table coverage; the result reports the chosen source. Rejection is not an unconditional assertion of cointegration.
+
+```r
+test_result <- kardl_model |> pssf(case = "auto", signif_level = "0.05")
+test_result
+```
+
+Summary of the PSS F Bound test provides detailed information about the test statistic, critical values, hypotheses, and decision regarding cointegration.
+
+```r
+summary(test_result)
+```
+
+#### Deterministic cases and explicit choices
+
+Choose the deterministic hypothesis before interpreting bounds evidence.
+Compatible explicit choices are retained; an incompatible case raises an
+error rather than changing the tested null.
+
+| Case | Required fitted terms | Joint F null | PSS t bounds here |
+|---|---|---|---|
+| I | No intercept or generated trend | Lagged levels | Supported |
+| II | Intercept, no generated trend | Lagged levels and intercept | Not implemented |
+| III | Intercept, no generated trend | Lagged levels | Supported |
+| IV | Intercept and linear trend | Lagged levels and trend | Not implemented |
+| V | Intercept and linear trend | Lagged levels | Supported |
+
+`case = "auto"` uses the conventional I/III/V mapping from fitted intercept
+and generated-trend terms. It does not select restricted hypotheses or
+establish their economic suitability. The paper's model includes both
+intercept and generated trend, so its automatic case remains V.
+
+A supplied `deterministic(trend)` requires an explicit case: the name could
+refer to an arbitrary fixed control. To use case IV/V, its fitted coefficient
+must be named `trend`, and you must ensure the column is a linear time
+trend. A generated trend without an intercept is outside the implemented
+PSS cases. Explicit t-case II/IV requests are rejected rather than mapped
+to III/V; do not silently combine F and t results for different cases.
+
+#### PSS t Bound Test
+
+The `psst()` function reports the nonstandard signed t statistic on the lagged dependent level; it is not an ordinary t significance test.
+
+```r
+test_result <- kardl_model |> psst(case = "auto", signif_level = "0.05")
+test_result
+```
+The t summary reports the signed negative-tail statistic and coefficient restriction. It is auxiliary to the F-bounds sequence and cannot independently establish cointegration.
+```r
+summary(test_result)
+```
+
+#### Narayan finite-sample critical values
+
+The `narayan()` function uses the same joint-level F-statistic as `pssf()`. It requests Narayan (2005) finite-sample critical values and reports a fallback to PSS asymptotic values if the effective sample or regressor count is outside the implemented table. This table lookup does not guarantee exact finite-sample calibration for every fitted lag specification.
+
+For partial-sum fits, bounds output now states that table `k` counts included
+regressor-level columns: a long-run positive/negative pair contributes two;
+short-run-only asymmetry retains one level. This is a package lookup convention,
+not a proof of nominal NARDL test size. Related partial-sum increments and their
+opposing drifts make the deterministic specification relevant. The joint test
+does not establish separate componentwise cointegrating relationships, and
+multiplier bootstrap intervals do not calibrate it. A limited null simulation
+in the revision materials finds specification-dependent rejection rates;
+no universally valid k adjustment or automatic recalibration is claimed.
+
+
+```r
+test_result <- kardl_model |> narayan(case = "auto", signif_level = "0.05")
+test_result
+```
+The summary reports the effective sample, selected critical-value source, tabulated sample size when applicable, tested coefficient restrictions, and conditional decision.
+
+```r
+summary(test_result)
+```
+
+
+
+#### Degenerate level relationships: interpret the sequence
+
+In an ECM with level terms `pi_y * y[t-1] + pi_x' * x[t-1]`, the joint F
+restriction sets both parts to zero (and includes any restricted deterministic
+term). Rejecting it does not show which part accounts for the rejection.
+
+| Population configuration or observed warning pattern | Interpretation and next step |
+|---|---|
+| `pi_y = 0`; or joint F rejects while the dependent-level t result is non-rejecting/inconclusive | Long-run normalization is undefined at zero adjustment. Do not infer an adjusting equilibrium from the F result alone; sampling uncertainty prevents diagnosing an exact zero from non-rejection. |
+| All `pi_x = 0` but `pi_y < 0` | A stationary dependent variable can drive both F and t rejections. This does not give a nontrivial regressor-level relation. Assess the dependent variable's integration behavior and whether regressor levels contribute. |
+| Both tests reject under supported cases | Continue checking assumptions and degeneracy; this pattern alone does not rule out the preceding configuration. |
+
+[McNown, Sam, and Goh (2018)](https://doi.org/10.1080/00036846.2017.1366643)
+discuss both configurations and an extra regressor-level test in a bootstrap
+ARDL framework. That additional statistic has its own null and calibration:
+do not give it the joint PSS/Narayan critical values or treat ordinary OLS
+partial-F p-values as a validated replacement. `kardl` does not implement
+that calibrated test or classify degeneracy automatically. Its `bootstrap()`
+intervals concern multiplier contrasts, not cointegration-test statistics.
+The mixed-I(0)/I(1) regressor setting is not permission to ignore the dependent
+variable's integration behavior. See the advanced counterexample below.
+
+### Step 5: Assess symmetry before interpreting paths
+
+The `symmetrytest()` function assesses short- and long-run symmetry restrictions on the fitted asymmetric model. Failure to reject symmetry does not establish equal responses or justify interpreting a visual difference as significant.
+
+The long-run symmetry test uses the difference between the normalized
+positive and negative slopes. When the adjustment coefficient is nonzero,
+its null is algebraically equivalent to equality of the corresponding level
+coefficients, but the nonlinear Wald statistic can differ in finite samples.
+A near-zero adjustment coefficient makes the normalization unreliable.
+The short-run test compares cumulative coefficients; the positive and
+negative branches may include different lag orders when
+`different_asym_lag = TRUE`. It does not test equality at every lag, and the
+reported reference probabilities do not account for lag selection on the
+same sample. See `help("symmetrytest", package = "kardl")` for the restrictions.
+
+```r
+ast <- symmetrytest(kardl_model)
+ast
+```
+
+Summary of the symmetry test provides detailed results for both long-run and short-run asymmetry tests, including F-values, p-values, hypotheses, and test decisions.
+
+```r
+# Summary of symmetry test
+summary(ast)
+```
+
+
+
+### Step 6: Interpret long-run multipliers
+
+For this unrestricted fit, `kardl_longrun()` normalizes the regressor level coefficients by the negative dependent-level coefficient. Interpret the ratios subject to the bounds/diagnostic assessment and stability, not as structurally identified effects. Variables remain in levels, so the estimates are changes in counts per native regressor unit rather than elasticities.
+
+`kardl_longrun()` warns that residuals of its constructed long-run
+representation are not centered and are unsuitable for residual diagnostics.
+This warning is shown below. Keep those diagnostics on the original
+`kardl_model`, as in Step 4; the warning does not describe the original
+conditional ECM's regression residuals.
+
+```r
+# Long-run coefficients
+my_long <- kardl_longrun(kardl_model)
+my_long
+```
+
+The `summary()` function provides detailed information about the long-run coefficients, including standard errors, t-values, and significance levels.
+
+```r
+# Summary of long-run coefficients
+summary(my_long)
+```
+
+
+### Step 7: Dynamic Multipliers
+
+The `mplier()` function calculates dynamic multipliers for the model, showing how changes in independent variables affect the dependent variable over time.
+```r
+multipliers <- kardl_model |> mplier(horizon = 12)
+# View multipliers of the model
+head(kardl_extract(multipliers, "multipliers"))
+# Inspect dependent persistence coefficients
+kardl_extract(multipliers, "omega")
+# Inspect distributed-lag polynomial coefficients
+head(kardl_extract(multipliers, "lambda"))
+```
+
+The `horizon` is the last response period: `horizon = 12` returns periods
+0 through 12, a first-year window for these monthly data. The default of 80
+observation periods is retained for compatibility and does not guarantee
+convergence. Persistent dynamics can require longer windows even with a
+single autoregressive lag. Choose a horizon for the frequency and question;
+when studying convergence, extend it and compare paths with their long-run
+limits. A longer window does not make unstable dynamics converge.
+
+Use one variable per `plot()` call: the method displays only the first selected variable. Separate calls below show both regressors' response paths.
+```r
+plot(multipliers, variables = "PetrolPrice")
+plot(multipliers, variables = "drivers")
+```
+
+
+ For additional regressors, make a separate call for each desired variable. Passing several names or `variables = "all"` does not display all plots with the current method.
+
+### Step 8: Pointwise uncertainty for dynamic asymmetry
+
+Bootstrap confidence intervals for dynamic multipliers can be calculated using `kardl::bootstrap()`. The namespace prefix selects this package's implementation even when another package exposes the same function name.
+```r
+bootstrap_results <- kardl_model |>
+  kardl::bootstrap(horizon = 12, replications = 1000L, seed = 123L)
+# View bootstrap summary
+summary(bootstrap_results)
+```
+
+The example uses 1,000 replications and seed 123. The interval target is the
+signed contrast: the positive-unit response plus the signed negative-unit
+response (`_dif`). Only this contrast receives an interval. Centered residuals
+are sampled independently; dependent levels and lags are generated recursively
+from the same initial observations, and OLS refits the fixed selected equation.
+Observed regressors, deterministic controls, and lag choices stay fixed.
+Percentile endpoints use `quantile(type = 7)`. These pointwise intervals
+presume suitable exogenous conditioning regressors and independent,
+homoskedastic innovations. They do not supply simultaneous coverage,
+lag-selection uncertainty, or robust bootstrap cointegration testing.
+See Davison and Hinkley (1997), *Bootstrap Methods and their Application*,
+[doi:10.1017/CBO9780511802843](https://doi.org/10.1017/CBO9780511802843),
+for general bootstrap principles; this is not a proof of coverage for every
+NARDL specification. Inspect `kardl_extract(bootstrap_results, "bootstrap_info")`
+for the seed, elapsed seconds, and successful/failed counts. Failed draws
+abort rather than being dropped or retried.
+
+
+
+The plot shows intervals for the signed asymmetry contrast alongside the two
+response paths; it does not show separate confidence intervals for those paths.
+
+```r
+plot(bootstrap_results, variables = "drivers")
+```
+
+
+
+## Advanced specification and configuration
+
+### Using User-Defined Lags
 
 Specify custom lags to bypass automatic lag selection:
 
-``` r
-kardl_model2 <- kardl(
-  data = Seatbelts, my_formula,
-  mode = c(2, 1, 1, 3, 0)
-)
-# View results
-kardl_extract(kardl_model2,"opt_lag")
-
+```r
+kardl_model2 <- kardl(my_formula, Seatbelts,
+  mode = c(2, 1, 1, 3, 0), criterion = "AIC", different_asym_lag = TRUE)
+kardl_extract(kardl_model2, "opt_lag")
 ```
-``` r
+```r
 # Display model summary
 summary(kardl_model2)
 ```
 
 
 
-#### Using All Variables
-Use the `.` operator to include all variables except the dependent variable:
+### Using All Variables
+Use `.` to include the remaining supplied columns, excluding the dependent variable and explicitly deterministic controls. We first select the intended columns; using every casualty measure would change the empirical specification.
 
-``` r
-kardl_set(data = Seatbelts)
-kardl(formula = DriversKilled ~ . + deterministic(law), mode = "grid")
+```r
+dot_data <- Seatbelts[, c("DriversKilled", "PetrolPrice", "drivers", "law")]
+dot_model <- kardl(DriversKilled ~ . + deterministic(law), dot_data,
+  maxlag = 2, mode = "quick", criterion = "AIC", different_asym_lag = TRUE)
+kardl_extract(dot_model, "independent_vars")
 ```
 
-#### Visualizing Lag Criteria
+### Visualizing Lag Criteria
 
-The `lag_criteria` component contains lag combinations and their criterion values. We visualize these to compare model selection criteria (AIC, BIC, HQ).
+For this optional plot, fit a separate `mode = "grid"` model: that mode
+retains the complete `lag_criteria` table. The main `grid_custom` fit stores
+its selected-criterion result under `all_cr_lags`, rather than that full
+table, and remains the object used by the main analysis above.
 
-``` r
+The `lag_criteria` component contains lag combinations and their criterion values. Each lag specification is a category, so we show separate points without connecting lines. Panels separate AIC, BIC, and HQ, with their own vertical scales; red stars mark the minimum within each criterion, including ties. Horizontal position does not imply a continuous ordering of lag specifications.
+
+```r
 library(dplyr)
 library(tidyr)
 library(ggplot2)
 # Convert lag_criteria to a data frame
-lag_criteria <- as.data.frame(kardl_extract(kardl_model, "lag_criteria"))
-colnames(lag_criteria) <- c("lag", "AIC", "BIC", "AICc", "HQ")
+criterion_model <- kardl(my_formula, Seatbelts, maxlag = 4,
+  mode = "grid", criterion = "AIC", different_asym_lag = TRUE)
+lag_criteria <- as.data.frame(kardl_extract(criterion_model, "lag_criteria"))
 lag_criteria <- lag_criteria |> mutate(across(c(AIC, BIC, HQ), as.numeric))
 
 # Pivot to long format
 lag_criteria_long <- lag_criteria |>
-  select(-AICc) |>
+  select(-c(AICc, AdjR2)) |>
   pivot_longer(
     cols = c(AIC, BIC, HQ),
     names_to = "Criteria",
@@ -180,19 +485,25 @@ min_values <- lag_criteria_long |>
   slice_min(order_by = Value) |>
   ungroup()
 
-# Plot
-ggplot(
+
+# Plot unordered lag specifications without interpolating between categories.
+lag_criteria_plot <- ggplot(
   lag_criteria_long,
-  aes(x = lag, y = Value, color = Criteria, group = Criteria)
+  aes(x = lag, y = Value)
 ) +
-  geom_line() +
+  geom_point(size = 1.2, alpha = 0.55) +
+  facet_wrap(~ Criteria, scales = "free_y", ncol = 1) +
   geom_point(
     data = min_values, aes(x = lag, y = Value),
     color = "red", size = 3, shape = 8
   ) +
   geom_text(
     data = min_values, aes(x = lag, y = Value, label = lag),
-    vjust = 1.5, color = "black", size = 3.5
+    vjust = -0.7, hjust = 0, color = "black", size = 3.5
+  ) +
+  scale_x_discrete(
+    breaks = lag_criteria$lag[seq(1, nrow(lag_criteria), by = 20)],
+    expand = expansion(add = 12)
   ) +
   labs(
     title = "Lag Criteria Comparison",
@@ -201,522 +512,186 @@ ggplot(
   ) +
   theme_minimal() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+lag_criteria_plot
 ```
 
-#### Error Correction Model (ECM) Estimation
+### Error Correction Model (ECM) Estimation
 
-The `ecm()` function estimates a Restricted ECM for cointegration testing. We specify the same formula and lag structure as in the ARDL model.
-``` r
-ecm_model <- ecm(
-  data = Seatbelts, formula = my_formula,
-  maxlag = 4, mode = "grid_custom"
-)
-# View results
+The `kardl::ecm()` function fits a separate two-stage ECM. Use an unrestricted `kardl()` fit for the implemented PSS bounds sequence; the generated two-stage residual is not validated for those reference values. This example retains the formula and supplies its own lag vector; it is a separate estimator, not a reparameterization of the main selected fit.
+```r
+ecm_model <- kardl::ecm(my_formula, Seatbelts, mode = c(1, 1, 1, 1, 1),
+  criterion = "AIC", different_asym_lag = TRUE)
 summary(ecm_model)
 ```
 
 
-### Step 4: Long-Run Coefficients
+### Inherited settings and reset
 
-We calculate long-run coefficients using `kardl_longrun()`, which standardizes coefficients by dividing them by the negative of the dependent variable’s long-run parameter.
+Stored formula/data and modeling choices can support repeated calls. An
+explicit argument still overrides its setting. Reset afterwards so later
+analyses do not inherit this example's state.
 
-``` r
-# Long-run coefficients
-my_long <- kardl_longrun(kardl_model)
-my_long
+```r
+kardl_set(formula = my_formula, data = Seatbelts, criterion = "BIC",
+  mode = c(1, 1, 1, 1, 1))
+stored_model <- kardl()
+kardl_get("criterion", "mode")
+explicit_model <- kardl(criterion = "AIC")
+kardl_reset()
 ```
 
-The `summary()` function provides detailed information about the long-run coefficients, including standard errors, t-values, and significance levels.
+### Naming and display settings
 
-``` r
-# Summary of long-run coefficients
-summary(my_long)
-```
+Use `kardl_set()` to configure naming and display. Set naming templates
+before fitting. You can change display settings at any time.
 
+| Setting | Factory value |
+|---|---|
+| `asym_prefix` | Empty character vector |
+| `asym_suffix` | `c("_POS", "_NEG")` |
+| `long_coef` | `"L{lag}.{var_name}"` |
+| `short_coef` | `"L{lag}.d.{var_name}"` |
+| `print_wrap` | NULL |
+| `lag_notation` | `"kardl"` |
 
-### Step 5: Symmetry Test
+Set `lag_notation` to `"dynlm"`, `"eviews"`, `"stata"`, or `"math"` to
+change generated coefficient labels when printing a fit or an existing
+summary. For example, `kardl_set(lag_notation = "dynlm")` displays
+`L1.d.x` as `L(d(x), 1)`. Programmatic coefficient names stay in their
+fit-time form. See `?kardl_set` for the notation table and examples.
 
-The `symmetrytest()` function performs Wald tests to assess short- and long-run asymmetry in the model.
-
-``` r
-ast <- Seatbelts |>
-  kardl(
-    DriversKilled ~ PetrolPrice + drivers + asymmetric(PetrolPrice + drivers) +
-      deterministic(law) + trend,
-    mode = c(1, 2, 3, 0, 1),
-    data = _
-  ) |>
-  symmetrytest()
-ast
-```
-
-Summary of the symmetry test provides detailed results for both long-run and short-run asymmetry tests, including F-values, p-values, hypotheses, and test decisions.
-
-``` r
-# Summary of symmetry test
-summary(ast)
-```
-
-
-
-### Step 6: Cointegration Tests
-
-We perform cointegration tests to assess long-term relationships using `pssf()`, `psst()`, and `narayan()`.
-
-#### PSS F Bound Test
-
-The `pssf()` function tests for cointegration using the Pesaran, Shin, and Smith F Bound test.
-
-``` r
-test_result <- kardl_model |> pssf(case = 3, signif_level = "0.05")
-test_result
-```
-
-Summary of the PSS F Bound test provides detailed information about the test statistic, critical values, hypotheses, and decision regarding cointegration.
-
-``` r
-summary(test_result)
-```
-
-#### PSS t Bound Test
-
-The `psst()` function tests the significance of the lagged dependent variable’s coefficient.
-
-``` r
-test_result <- kardl_model |> psst(case = 3, signif_level = "0.05")
-test_result
-```
-Summary of the PSS t Bound test provides detailed information about the test statistic, critical values, hypotheses, and decision regarding cointegration.
-``` r
-summary(test_result)
-```
-
-#### Narayan Test
-
-The `narayan()` function is tailored for small sample sizes. It tests for cointegration using critical values optimized for small samples.
-
-``` r
-test_result <- kardl_model |> narayan(case = 3, signif_level = "0.05")
-test_result
-```
-Summary of the Narayan test provides detailed information about the test statistic, critical values, hypotheses, and decision regarding cointegration.
-
-``` r
-summary(test_result)
-```
-
-
-
-### Step 7: Dynamic Multipliers
-
-The `mplier()` function calculates dynamic multipliers for the model, showing how changes in independent variables affect the dependent variable over time.
-``` r
-multipliers <- kardl_model |> mplier()
-# View multipliers of the model
-head(kardl_extract(multipliers, "multipliers"))
-# View long-run multipliers
-kardl_extract(multipliers, "omega")
-# View short-run multipliers
-head(kardl_extract(multipliers, "lambda"))
-```
-
-Plotting dynamic multipliers for specific variables can be done using the `plot()` function, which visualizes the response of the dependent variable to changes in independent variables over time.
-``` r
-plot(multipliers, variables = c("PetrolPrice", "drivers"))
-```
-
- 
- To handle a large number of variables, you can specify a subset of variables to plot or use `variables = "all"` to visualize all dynamic multipliers.
- 
- Bootstrap confidence intervals for dynamic multipliers can be calculated using the `bootstrap()` function, which provides robust estimates of uncertainty around the multipliers.
-``` r
-bootstrap_results <- kardl_model |>
-  bootstrap(horizon = 12, replications = 10)
-# View bootstrap summary
-summary(bootstrap_results)
-```
-
-Visualize bootstrap results for specific variables to understand the variability and confidence intervals of the dynamic multipliers.
-
-``` r
-plot(bootstrap_results, variables = "PetrolPrice")
-```
- 
-
-
-### Step 8: Customizing asymmetric Variables
+### Customizing asymmetric variable names
 
 We demonstrate how to customize prefixes and suffixes for asymmetric variables using `kardl_set()`.
 
-``` r
-# Set custom prefixes and suffixes
+```r
 kardl_reset()
 kardl_set(asym_prefix = c("asyP_", "asyN_"), asym_suffix = c("_PP", "_NN"))
-kardl_custom <- kardl(data = Seatbelts, my_formula)
-kardl_custom
+kardl_custom <- kardl(my_formula, Seatbelts, maxlag = 2,
+  mode = "grid_custom", criterion = "AIC", different_asym_lag = TRUE)
+kardl_extract(kardl_custom, "opt_lag")
+kardl_reset()
 ```
 
-## Key Functions and Parameters
+### Symbolic formula aliases
 
-- **`kardl(data, model, maxlag, mode, ...)`**:
-  - `data`: A time series dataset (e.g., a data frame with DriversKilled, PetrolPrice, drivers).
-  - `formula`: A formula specifying the long-run equation, e.g., `y ~ x + z + asymmetric(z) + lasymmetric(x2 + x3) + sasymmetric(x3 + x4) + deterministic(dummy1 + dummy2) + trend`. Supports:
-    - `asymmetric()`: asymmetric effects for both short- and long-run dynamics.
-    - `lasymmetric()`: Long-run asymmetric variables.
-    - `sasymmetric()`: Short-run asymmetric variables.
-    - `deterministic()`: Fixed dummy variables.
-    - `trend`: Linear time trend.
-  - `maxlag`: Maximum number of lags (default: 4). Use smaller values (e.g., 2) for small datasets, larger values (e.g., 8) for long-term dependencies.
-  - `mode`: Estimation mode:
-    - `"quick"`: Verbose output for interactive use.
-    - `"grid"`: Verbose output with lag optimization.
-    - `"grid_custom"`: Silent, efficient execution.
-    - User-defined vector (e.g., `c(1, 2, 4, 5)` or `c(DriversKilled = 2, PetrolPrice_POS = 3, PetrolPrice_NEG = 1, drivers = 3)`).
-  - Returns a list with components: `inputs`, `finalModel`, `start_time`, `end_time`, `properLag`, `time_span`, `opt_lag`, `lag_criteria`, `type` ("kardlmodel").
+These symbolic examples illustrate equivalent role specifications; the
+placeholder variables are not part of Seatbelts. Prefer full names in
+analysis scripts.
 
-- **`kardl_set(...)`**: Configures options like `criterion` (AIC, BIC, AICc, HQ), `different_asym_lag`, `asym_prefix`, `Sasymuffix`, `short_coef`, and `long_coef`. Use `kardl_get()` to retrieve settings and `kardl_reset()` to restore defaults.
-
-- **`kardl_longrun(model)`**: Calculates standardized long-run coefficients, returning `type` ("kardl_longrun"), `coef`, `delta_se`, `results`, and `starsDesc`.
-
-- **`symmetrytest(model)`**: Performs Wald tests for short- and long-run asymmetry, returning `Lhypotheses`, `Lwald`, `Shypotheses`, `Swald`, and `type` ("symmetrytest").
-
-- **`pssf(model, case, signif_level)`**: Performs the Pesaran, Shin, and Smith F Bound test for cointegration, supporting cases 1–5 and significance levels ("auto", 0.01, 0.025, 0.05, 0.1, 0.10).
-
-- **`psst(model, case, signif_level)`**: Performs the PSS t Bound test, focusing on the lagged dependent variable’s coefficient.
-
-- **`narayan(model, case, signif_level)`**: Conducts the Narayan test for cointegration, optimized for small samples (cases 2–5).
-
-- **`ecm(data, model, maxlag, mode,  ...)`**: Conducts the Restricted ECM test for cointegration, with similar parameters to `kardl()` and case/significance level options.
-
-For detailed documentation, use `?kardl`, `?kardl_set`, `?kardl_longrun`, `?symmetrytest`, `?pssf`, `?psst`, `?narayan`, or `?ecm`.
-
-# Options
-
-The options for the KARDL package are set by the `kardl_set()` function in R. The default values are set in the `kardl_set` list. You can change the options by using the `kardl_set()` function with the desired parameters. The following options are available:
-
-| Option Name | Default | Description |
-|------------------------|------------------------|------------------------|
-| formula | NULL | The formula to be used for the model estimation |
-| data | NULL | The data to be used for the model estimation |
-| maxlag | 4 | The maximum number of lags to be considered for the model estimation |
-| mode | "quick" | The mode of the model estimation, can be "quick", "grid", "grid_custom" or a user-defined vector |
-| criterion | "AIC" | The criterion for model selection, can be "AIC", "BIC", "HQ" or a user-defined function |
-| different_asym_lag | FALSE | If TRUE, the asymmetry lags will be different for positive and negative shocks |
-| asym_prefix | c() | Prefix for asymmetry variables, default is empty |
-| asym_suffix | c("\_POS", "\_NEG") | Suffix for asymmetry variables, default is "\_POS" and "\_NEG" |
-| long_coef | "L{lag}.{varName}" | Prefix for long-run coefficients, default is "L1." |
-| short_coef | "L{lag}.d.{varName}" | Prefix for short-run coefficients, default is "L1.d." |
-| batch | "1/1" | Batch size for parallel processing, default is "1/1" |
-| print_wrap | NULL | If not NULL, the output will be wrapped to the specified number of characters |
-
-The details of the options are as follows:
-
-### 1. model
-
-`formula` is a formula object specifying the model to be estimated. The default value is `NULL`, which means that the user must provide a model formula when calling the `kardl()` function.
-
-#### Details
-
-The `model` parameter defines the structure of the ARDL or NARDL model to be estimated. It should include the dependent variable on the left side of the formula and the independent variables, asymmetric components, deterministic variables, and trend (if applicable) on the right side. The formula can include: - `Asymmetric()`: To specify variables with asymmetric effects in both short- and long -run dynamics. - `Lasymmetric()`: To specify variables with asymmetric effects only in the long-run -dynamics. - `Sasymmetric()`: To specify variables with asymmetric effects only in the short-run -dynamics. - `Deterministic()`: To include fixed dummy variables (e.g., seasonal d -ummies, event dummies). - `trend`: To include a linear time trend in the model. When constructing the `model` formula, ensure that: - All variables used in the formula are present in the `data` provided. - The formula is syntactically correct and follows R's formula conventions. - The use of asymmetric and deterministic functions is appropriate for the research question and data characteristics.
-
-### 2. data
-
-`data` is a data frame or time series object containing the variables to be used in the model estimation. The default value is `NULL`, which means that the user must provide a dataset when calling the `kardl()` function.
-
-#### Details
-
-The `data` parameter is essential for the `kardl()` function to perform model estimation. It should contain all the variables specified in the model formula, including the dependent variable and any independent variables, asymmetric components, and deterministic variables defined in the formula. The trend will be generated automatically if specified in the formula. Input data can be in the form of a data frame, tibble, or time series object (e.g., `ts`, `xts`, `zoo`).
-
-When providing the `data`, ensure that: - The dataset is clean and free of missing values for the variables used in the model. - The variables are appropriately formatted (e.g., numeric for continuous variables). - The time series data is ordered correctly, especially if the analysis involves lagged variables.
-
-### 3. maxlag
-
-`maxlag` is an integer value specifying the maximum number of lags to be considered for the model estimation. The default value is `4`.
-
-#### Details
-
-The `maxlag` parameter sets the upper limit for the number of lags that the `kardl()` function will evaluate when optimizing the lag structure of the model. This is particularly important when using modes like `"grid"` or `"grid_custom"`, where the function systematically tests different lag combinations up to the specified maximum. When choosing a value for `maxlag`, consider the following: - **Data Frequency**: For monthly data, a `maxlag` of 4 is often sufficient to capture short-term dynamics. For quarterly data, a lower `maxlag` ( e.g., 2) may be appropriate, while for daily data, a higher `maxlag` (e.g., 8 or more) might be necessary. - **Sample Size**: A larger `maxlag` increases the number of parameters to estimate, which can be problematic with small sample sizes. Ensure that the sample size is adequate to support the number of lags being considered. - **Model Complexity**: Higher `maxlag` values lead to more complex models, which may overfit the data. Balance the need for capturing dynamics with the risk of overfitting. - **Computational Resources**: Evaluating a large number of lag combinations can be computationally intensive. Consider the available resources and time constraints when setting `maxlag`.
-
-### 4. mode
-
-`mode` is a character string or numeric vector specifying the mode of the model estimation. The default value is `"quick"`. The available options are:\
-- **"quick"**: This mode provides a fast estimation of the model without optimizing the lags. It is suitable for initial explorations or when the user has a predefined lag structure. - **"grid"**: This mode performs a grid search over all possible lag combinations up to the specified `maxlag`. It provides verbose output, including the lag criteria for each combination, and is useful for thorough lag optimization. - **"grid_custom"**: Similar to `"grid"`, but with silent execution. It is more efficient for large datasets or when the user wants to avoid console output during the lag optimization process. - **User-defined vector**: The user can specify a custom lag structure by providing a numeric vector (e.g., `c(1, 2, 4, 5)`) or a named vector (e.g., `c(DriversKilled = 2, PetrolPrice_POS = 3, PetrolPrice_NEG = 1, drivers = 3)`). This allows for complete control over the lag selection process.
-
-#### Details
-
-The `mode` parameter determines how the `kardl()` function approaches the estimation of the ARDL or NARDL model. Each mode has its advantages and is suited to different scenarios: - Use `"quick"` for rapid assessments when the lag structure is already known or when computational speed is a priority. - Use `"grid"` for comprehensive lag optimization, especially when the optimal lag structure is unknown. This mode is ideal for exploratory analysis and model selection. - Use `"grid_custom"` for efficient lag optimization without console output, particularly for large datasets or when running multiple models in batch mode. - Use a user-defined vector when the user has specific knowledge about the appropriate lags for each variable, allowing for tailored model specifications. When using `"grid"` or `"grid_custom"`, ensure that the `maxlag` parameter is set appropriately to balance the thoroughness of the search with computational feasibility.
-
-### 5. criterion
-
-`criterion` is a character string specifying the criterion to be used for selecting the optimal lags. The default value is `"AIC"`. The available options are:
-
-- **User defined function**: For detailed information on the model selection criteria used in the methods, see the documentation for the `model_criterion` function.
-- **AIC**: Akaike Information Criterion (AIC). This criterion balances model fit and complexity, favoring models with a lower AIC value. It is widely used in time series analysis and model selection.
-- **BIC**: Schwarz Criterion (SC), also known as the Bayesian Information Criterion (BIC). This criterion imposes a stricter penalty for model complexity compared to AIC, often leading to simpler models when data size is large.
-- **AICc**: Corrected Akaike Information Criterion. This is a modification of AIC that accounts for small sample sizes. It is more reliable than AIC when the number of observations is limited.
-- **HQ**: Hannan-Quinn Criterion. This criterion is similar to AIC and BIC but uses a logarithmic penalty term that grows more slowly than BIC. It is often used in econometric applications.
-
-
-#### Details
-
-For detailed information on the model selection criteria used in the methods, see the documentation for the `model_criterion` function.
-
-The choice of the criterion can significantly impact the selected lag length and, consequently, the performance of the model. Each criterion has its strengths and is suited to specific scenarios:
-
-- Use `"AIC"` for general purposes, especially when prioritizing a good fit over simplicity.
-- Use `"BIC"` when you prefer a more parsimonious model, particularly with large datasets.
-- Use `"AICc"` when working with small sample sizes to avoid overfitting.
-- Use `"HQ"` for a balance between AIC and BIC, often in econometrics or time series models.
-
-Ensure that the selected criterion aligns with the goals of your analysis and the characteristics of your data.
-
-#### Examples
-
-##### Default criterion (AIC)
-
-``` r
-
-kardl_set(criterion = "AIC")
-kardl(data, my_formula)
+```r
+same_formula <- y ~ asymmetric(x1) + sasymmetric(x2 + x3) +
+  lasymmetric(x4 + x5) + deterministic(dummy1) + trend
+same_formula_abbrev <- y ~ asym(x1) + sasym(x2 + x3) +
+  lasym(x4 + x5) + det(dummy1) + trend
 ```
 
-##### Using BIC for lag selection
+### Counterexample: F and t rejection without an x-level relation
 
-``` r
+This constructed linear example has a stationary AR(1) response with
+coefficient 0.4 and an independent random-walk regressor. Its population
+regressor-level effect is zero by construction. We choose a fixed seed and
+lag specification, rather than searching across seeds or specifications.
+The example illustrates a possible failure of the two-rejection shortcut;
+it is neither a simulation study of test size nor a new degeneracy test.
 
-kardl_set(criterion = "BIC")
-kardl(data, my_formula)
+```r
+set.seed(20261021L)
+degenerate_n <- 400L
+degenerate_x <- cumsum(stats::rnorm(degenerate_n))
+degenerate_y <- as.numeric(stats::arima.sim(list(ar = 0.4), n = degenerate_n))
+degenerate_data <- ts(cbind(y = degenerate_y, x = degenerate_x))
+degenerate_fit <- kardl(y ~ x, degenerate_data, mode = c(1, 0))
+degenerate_F <- pssf(degenerate_fit, case = 3, signif_level = .05,
+  critical_values = "pss")
+degenerate_t <- psst(degenerate_fit, case = 3, signif_level = .05)
+c(F = unname(degenerate_F$statistic), t = unname(degenerate_t$statistic))
+# Both restrictions reject here, although y has no population x-level effect.
+# Read the Degenerate level relationships section before interpreting them.
 ```
 
-##### Using AICc for small sample sizes
+Both statistics cross their respective 5% rejection bounds in this run.
+That is consistent with the known stationary-response construction, not
+evidence of an economic equilibrium with the independent regressor.
+A small sample estimate of the x-level coefficient is not a calibrated
+regressor-level test. The main Seatbelts model above remains unchanged.
 
-``` r
+### Selected-variable symmetry and utility functions
 
-kardl_set(criterion = "AICc")
-data %>% kardl(my_formula, data=.)
+The paper reports the joint workflow without repeating a second symmetry
+summary. To restrict the long-run test to petrol price and request a
+chi-squared reference distribution:
+
+```r
+symmetrytest(kardl_model, selected_vars = "PetrolPrice",
+  component = "longrun", type = "Chisq")
 ```
 
-##### Using HQ criterion
-
-``` r
-
-kardl_set(criterion = "HQ")
-kardl(data, my_formula)
-```
-
-### 6. different_asym_lag
-
-`different_asym_lag` is a logical value (`TRUE` or `FALSE`) indicating whether positive and negative asymmetric variables should be assigned different lags during the estimation process. The default value is `FALSE`, meaning that both positive and negative components will use the same lag.
-
-#### Details
-
-Asymmetric decomposition separates a variable into its positive and negative changes. In some models, it may be desirable to assign different lags to these components to capture distinct dynamic behaviors. Setting `different_asym_lag = TRUE` allows the function to optimize lags for positive and negative components independently. When `different_asym_lag = FALSE`, both components will share the same lag.
-
-This parameter is particularly useful when:
-
-- Positive and negative changes in a variable are expected to have different impacts over time.
-- The user wants more flexibility in modeling asymmetric responses.
-
-**Attention!**
-
-- When `different_asym_lag = TRUE`, ensure that the model has sufficient data to estimate separate lags reliably.
-- For models with limited observations or a high number of variables, `different_asym_lag = FALSE` may be more robust and computationally efficient.
-
-#### Examples
-
-##### Using the same lag for positive and negative components (default)
-
-``` r
-
-kadrl_set(different_asym_lag = FALSE)
-kardl(data, my_formula)
-```
-
-##### Assigning different lags for positive and negative components
-
-``` r
-
-kardl_set(different_asym_lag = TRUE)
-kardl(data, my_formula)
-```
-
-### 7. asym_prefix
-
-`asym_prefix` is a character vector specifying the prefixes used for naming asymmetric variables created during positive and negative decomposition. The default value is an empty vector `c()`, indicating that no prefixes are added by default.
-
-When specified, the prefixes are added to the beginning of variable names to represent the positive and negative decomposition:
-
-- The first element in the vector corresponds to the positive decomposition.
-- The second element in the vector corresponds to the negative decomposition.
-
-#### Details
-
-Asymmetric decomposition is used to analyze the separate effects of positive and negative changes in a variable. For example, given a variable `X`, prefixes can be used to generate `POS_X` and `NEG_X` for the positive and negative components, respectively.
-
-By default, no prefixes are applied (`asym_prefix = c()`). However, users can define custom prefixes by providing a vector with two elements. For example:
-
-- `kardl_set(asym_prefix = c("POS_", "NEG_"))` results in variable names such as `POS_X` and `NEG_X`.
-- `kardl_set(asym_prefix = c("Increase_", "Decrease_"))` results in variable names such as `Increase_X` and `Decrease_X`.
-
-**Attention!**
-
-- The vector must contain exactly two elements: the first for the positive decomposition and the second for the negative decomposition.
-- If prefixes are used in combination with suffixes (via `asym_suffix`), ensure that the resulting variable names are meaningful and do not conflict.
-
-### Examples
-
-#### Using default (no prefixes)
-
-``` r
-
-kardl_set( asym_prefix = c())
-```
-
-#### Custom prefixes for positive and negative decomposition
-
-``` r
-
-kardl_set(asym_prefix = c("POS_", "NEG_"))
-```
-
-#### Combining prefixes with suffixes
-
-``` r
-
-kardl_set( asym_prefix = c("Change_", "Fall_"), asym_suffix = c("_High", "_Low"))
-```
-
-### 8. asym_suffix
-
-`asym_suffix` is a character vector specifying the suffixes used for naming asymmetric variables created during positive and negative decomposition. The default value is `c("_POS", "_NEG")`, where:
-
-- `"_POS"` is the suffix appended to variables representing the positive decomposition.
-- `"_NEG"` is the suffix appended to variables representing the negative decomposition.
-
-##### Details
-
-The order of the suffixes is important:
-
-- The first element in the vector corresponds to the positive decomposition.
-- The second element in the vector corresponds to the negative decomposition.
-
-Asymmetric decomposition is commonly used in models to separate the effects of positive and negative changes in a variable. For example, given a variable `X`, the decomposition may result in `X_POS` and `X_NEG` to represent its positive and negative components, respectively.
-
-By default, the suffixes `"_POS"` and `"_NEG"` are used, but users can customize them as needed by providing a custom vector. For example:
-
-- `asym_suffix = c("_Increase", "_Decrease")` results in variable names such as `X_Increase` and `X_Decrease`.
-- `asym_suffix = c("_Up", "_Down")` results in variable names such as `X_Up` and `X_Down`.
-
-**Attention!**
-
-- Ensure that the custom suffix vector has exactly two elements:
-  - The first element must always represent the positive decomposition.
-  - The second element must always represent the negative decomposition.
-- Providing more or fewer elements or incorrect ordering may cause errors in variable naming.
-
-### 9. long_coef
-
-`long_coef` is a character string specifying the prefix format for naming long-run coefficients in the model output. The default value is `"L{lag}.{varName}"`, where:
-
-- `{lag}` is a placeholder for the lag number.
-- `{varName}` is a placeholder for the variable name.
-
-This format generates names like `L1.X` for the first lag of variable `X`.
-
-#### Details
-
-Long-run coefficients represent the long-term relationships between the dependent variable and independent variables in an ARDL or NARDL model. The `long_coef` parameter allows users to customize how these coefficients are named in the output, making it easier to identify and interpret them. The default format `"L{lag}.{varName}"` is widely used and provides clear information about the lag and variable associated with each coefficient. Users can modify the format by changing the `long_coef` string. For example:
-
-- `long_coef = "LongRun_{varName}_Lag{lag}"` results in names like `LongRun_X_Lag1`.
-- `long_coef = "LR_{varName}_L{lag}"` results in names like `LR_X_L1`.
-
-**Attention!**
-
-- Ensure that the placeholders `{lag}` and `{varName}` are included in the custom format to maintain clarity in the coefficient names.
-- Avoid using special characters or spaces in the format that may cause issues in R variable naming conventions.
-
-### 10. short_coef
-
-`short_coef` is a character string specifying the prefix format for naming short-run coefficients in the model output. The default value is `"L{lag}.d.{varName}"`, where:
-
-- `{lag}` is a placeholder for the lag number.
-- `{varName}` is a placeholder for the variable name.
-
-This format generates names like `L1.d.X` for the first lag of the differenced variable `X`.
-
-#### Details
-
-Short-run coefficients capture the immediate effects of changes in independent variables on the dependent variable in an ARDL or NARDL model. The `short_coef` parameter allows users to customize how these coefficients are named in the output, facilitating easier identification and interpretation. The default format `"L{lag}.d.{varName}"` is commonly used and provides clear information about the lag, differencing, and variable associated with each coefficient. Users can modify the format by changing the `short_coef` string. For example:
-
-- `short_coef = "ShortRun_{varName}_Lag{lag}"` results in names like `ShortRun_X_Lag1`.
-- `short_coef = "SR_{varName}_L{lag}"` results in names like `SR_X_L1`.
-
-**Attention!**
-
-- Ensure that the placeholders `{lag}` and `{varName}` are included in the custom format to maintain clarity in the coefficient names.
-- Avoid using special characters or spaces in the format that may cause issues in R variable naming conventions.
-
-### 11. batch
-
-`batch` is a character string specifying the batch size for parallel processing during model estimation. The default value is `"1/1"`, indicating that the model estimation will be executed as a single job without batching.
-
-#### Details
-
-The `batch` parameter is particularly useful when dealing with large datasets or complex models that require significant computational resources. By specifying a batch size, users can divide the model estimation process into smaller, more manageable segments, which can be processed in parallel. The format for the `batch` parameter is `"m/n"`, where:
-
-- `m` is the number of batches to be processed in parallel.
-- `n` is the total number of batches.
-
-For example, setting `batch = "2/4"` would divide the estimation into 4 batches, with 2 batches being processed simultaneously. This can significantly reduce computation time, especially for models with extensive lag structures or large numbers of variables.
-
-**Attention!**
-
-- Ensure that the specified batch size is appropriate for the available computational resources (e.g., CPU cores, memory).
-- Overloading the system with too many parallel processes may lead to performance degradation or failures.
-- The effectiveness of batching may vary depending on the specific model and dataset characteristics.
-
-#### Examples
-
-##### Default batch size (no batching)
-
-``` r
-kardl_set(batch = "1/1")
-kardl(data, my_formula)
-```
-
-##### Using a batch size of 2 out of 4
-
-``` r
-kardl_set(batch = "2/4")
-kardl(data, my_formula)
-```
-
-##### Using a batch size of 3 out of 6
-
-``` r
-kardl_set(batch = "3/6")
-kardl(data, my_formula)
-```
-
-### 12. print_wrap
-
-`print_wrap` is an optional parameter that specifies the maximum number of characters per line for console output. The default value is `NULL`, which means that the output will not be wrapped and will be displayed in its entirety.
- 
-#### Examples
-
-##### Default (no wrapping)
-
-``` r
-kardl_set(print_wrap = NULL)
-```
-
-##### Custom wrapping (e.g., 80 characters per line)
-``` r
-kardl_set(print_wrap = 80L)
-```
-
-
-
+These lower-level utilities are documented separately from the main
+estimation workflow. Use their help pages for their input structures and
+examples; they are not additional estimation methods.
+
+| Utility | Purpose and reference |
+|---|---|
+| `model_criterion()` | Evaluate package scores or a custom function. Legacy AIC/BIC/HQ count regression coefficients and scale by sample size. Corrected Gaussian AICc counts fitted likelihood parameters including variance and divides the entire correction by `nobs()`; unavailable corrections return `Inf`. See `help("model_criterion", package = "kardl")`. |
+| `lmerge()` | Merge named lists with earlier arguments taking precedence on overlapping names; currently experimental. See `help("lmerge", package = "kardl")`. |
+| `parse_formula_vars()` | Identify the response, intercept/dot flags, ordinary variables, and variables inside named formula terms; currently experimental. See `help("parse_formula_vars", package = "kardl")`. |
+
+The default lag search retains candidate-specific response rows for compatibility.
+For automatic unweighted OLS selection, explicitly use
+`selection_sample = "common"`. This selects one complete response sample from the
+maximum-lag union after constructing histories. The selected model retains its
+original data history and records rows, times and the lag ceiling in
+`est_info$selection_sample`. Quick uses maxlag; both grids use maxlag-1.
+The same mask applies across grid batches. Common mode does not accept fixed
+numeric lags or forwarded weights/offset/subset/na.action. Missing rows remain
+gaps, and a shared sample does not establish stable dynamics or robust inference.
+
+## Empirical scope and limits
+
+`kardl` fits one response conditional on multiple regressors. Its dynamic
+paths describe specified regressor changes in that equation. They do not
+provide structural shock identification. In a policy-rate application, a
+rate increase/decrease or its partial sums are not automatically exogenous
+monetary-policy shocks. A causal claim requires a separate identification
+design; see [Nakamura and Steinsson (2018)](https://doi.org/10.1257/jep.32.3.59).
+The package does not supply instruments or a jointly identified structural
+system, and this illustration does not evaluate forecast accuracy.
+
+| Issue to assess | Implemented scope and practical consequence |
+|---|---|
+| Conditioning and feedback | The conditional framework needs appropriate long-run forcing restrictions for regressors. Adding lags does not verify them or estimate their joint feedback system. |
+| Integration and deterministic terms | Relevant bounds inference excludes I(2) variables and requires a justified case. The package does not automatically establish integration orders or select the economically appropriate deterministic restrictions. |
+| Lag dynamics and stability | Lag candidates may use different response rows; per-observation scaling does not make those likelihoods directly comparable. Use the explicit common policy for supported OLS searches; shared rows are necessary for conventional likelihood comparison. Residual dynamics and the full lag polynomial still need assessment. A negative adjustment coefficient alone does not prove stability. |
+| Structural breaks | No automatic break detection or time-varying estimation is provided. A level-shift dummy does not automatically handle slope or variance breaks. |
+| Heavy tails, outliers, and changing volatility | There is no dedicated heavy-tail-robust estimator or calibration. Finite-moment/distribution assumptions still apply; changing a covariance matrix does not automatically recalibrate bounds or bootstrap inference. |
+| Multiplier intervals | Independent centered-residual resampling assumes homoskedastic innovations and conditions on observed regressors and selected lags. It omits lag-selection uncertainty and supplies pointwise intervals, not simultaneous bands or robust cointegration testing. |
+| Many regressors or large lag searches | No high-dimensional regularization or distributed fitting is provided, and no large-data benchmark is claimed. `batch` partitions a grid search; it does not launch workers or combine partitions automatically. |
+
+Use a suitably identified system or other independently justified design
+when the question requires joint feedback or structural shocks. The choice
+of another model class does not itself identify a causal effect. Panel,
+quantile, Fourier, multiple-threshold, and wavelet extensions are outside
+this package's present scope. These limits concern the implemented workflow,
+not a claim that all ARDL methods or all heavy-tailed datasets are unusable.
+
+## Complete reference and scope
+
+Use `help("kardl", package = "kardl")` for full argument semantics and
+`help("kardl_extract", package = "kardl")` for returned components. The
+reference also covers `kardl_set`, `kardl_get`, `kardl_reset`,
+`kardl_longrun`, `symmetrytest`, `pssf`, `psst`, `narayan`, `mplier`,
+`bootstrap`, and `ecm`. The two potentially ambiguous function names are
+qualified in executable examples.
+
+This illustration demonstrates a conditional single-equation workflow.
+Choosing lags or adding asymmetry does not establish cointegration,
+structural identification, or a causal policy effect. Bounds reference
+coverage, deterministic choices, integration orders, and residual behavior
+remain modeling decisions. See the package's
+[website](https://karamelikli.github.io/kardl/) and
+[source repository](https://github.com/karamelikli/kardl) for documentation
+and issue reporting.
 
 ## Contributing to kardl
 
@@ -726,7 +701,7 @@ Thank you for considering contributing to the `kardl` package!
 
 This package is **in a stable state of development, with active subsequent development primarily in response to user feedback.**
 
-The core functionality for linear and nonlinear ARDL/NARDL estimation, dynamic multipliers, symmetry tests, Narayan cointegration test, and bootstrap methods is considered stable and reliable.
+The package maintains its existing ARDL/NARDL workflow. The scope and validation limits of its inference procedures are described above and in the installed `VALIDATION.md`; lifecycle status is not statistical certification.
 
 Future development will mainly focus on: 
 - Fixing bugs reported by users 
@@ -746,7 +721,7 @@ For questions or discussions, please open an issue.
 
 ## Conclusion
 
-The `kardl` package is a versatile tool for econometric analysis, offering robust support for symmetric and asymmetric ARDL/NARDL modeling, cointegration tests. Its flexible formula specification, lag optimization, and support for parallel processing make it ideal for studying complex economic relationships. For more information, visit <https://github.com/karamelikli/kardl> or contact the authors at [hakperest\@gmail.com](mailto:hakperest@gmail.com).
+The `kardl` package provides formula-based symmetric and asymmetric ARDL modeling, lag selection, and conditional post-estimation tools. The `batch` argument partitions a grid search; it does not launch parallel workers or combine partitions automatically. Inference remains subject to the specification and validation limits described above. For more information, visit <https://github.com/karamelikli/kardl> or contact the authors at [hakperest\@gmail.com](mailto:hakperest@gmail.com).
 
 ## Disclosures
 

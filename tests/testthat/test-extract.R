@@ -1,11 +1,16 @@
 #' Test coverage for kardl_extract() methods
 #'
-#' @srrstats {G5.2} Tests exercise successful calls and error conditions for
-#' the extraction interface across all supported object classes.
-#' @srrstats {G5.3} Tests verify expected types and values for extracted
-#' components.
-#' @srrstats {G5.4a} Tests simple deterministic cases to verify extraction
-#' behavior with minimal objects.
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+
 
 test_that("kardl_extract works for kardl_lm objects", {
   kardl_reset()

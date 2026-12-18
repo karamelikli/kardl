@@ -19,7 +19,7 @@ to retrieve all current settings."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">kardl</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,6 +76,35 @@ option names include those defined in the kardl package settings.</p></dd>
 arguments are provided, sets those options and returns the updated list.</p>
     </div>
     <div class="section level2">
+    <h2 id="lag-and-difference-notation">Lag and difference notation<a class="anchor" aria-label="anchor" href="#lag-and-difference-notation"></a></h2>
+
+
+<p>Set <code>lag_notation</code> to one of the following case-sensitive values.
+The setting is read when a fitted model or summary is printed, so it applies
+to summaries made before the setting changed. It also applies to printed
+long-run coefficients and bounds and symmetry hypotheses.</p>
+<p>| Setting | First lag | First difference | Difference at t-1 | Difference at
+t-2 |
+| — | — | — | — | — |
+| <code>"kardl"</code> (default) | <code>L1.x</code> | <code>L0.d.x</code> | <code>L1.d.x</code> | <code>L2.d.x</code> |
+| <code>"dynlm"</code> | <code>L(x, 1)</code> | <code>d(x)</code> | <code>L(d(x), 1)</code> | <code>L(d(x), 2)</code> |
+| <code>"eviews"</code> | <code>x(-1)</code> | <code>D(x)</code> | <code>D(x(-1))</code> | <code>D(x(-2))</code> |
+| <code>"stata"</code> | <code>L.x</code> | <code>D.x</code> | <code>LD.x</code> | <code>L2D.x</code> |
+| <code>"math"</code> | <code>x[t-1]</code> | \(\Delta\mathrm{x[t]}\) |
+\(\Delta\mathrm{x[t-1]}\) | \(\Delta\mathrm{x[t-2]}\) |</p>
+<p>The styles follow <a href="https://cran.r-project.org/package=dynlm" class="external-link">dynlm formula and coefficient notation</a>, <a href="https://www.eviews.com/help/helpintro.html" class="external-link">EViews expression notation</a>
+with uppercase <code>D</code>, and <a href="https://www.stata.com/manuals/u.pdf" class="external-link">Stata time-series operator syntax</a> in its uppercase canonical form.
+The mathematical style uses UTF-8 Greek capital delta (U+0394). In
+non-UTF-8 locales it uses ASCII <code>D </code>, as in <code>D x[t-1]</code>. A lagged difference
+is a first difference evaluated at an earlier time.</p>
+<p>Printed coefficient labels retain asymmetric component names such as
+<code>x_POS</code> and <code>x_NEG</code>. A supplied or ambiguous name keeps its original label.
+The fitted formula, call, model matrix, and names returned by <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>,
+<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, and <code><a href="kardl_extract.html">kardl_extract()</a></code> keep their fit-time form. With alternate
+styles,
+coefficient tables can exceed <code>print_wrap</code> to keep each row aligned.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="kardl_get.html">kardl_get</a></code>, <code><a href="kardl_reset.html">kardl_reset</a></code></p></div>
     </div>
@@ -120,6 +149,57 @@ arguments are provided, sets those options and returns the updated list.</p>
 <span class="r-in"><span><span class="co"># Reset to defaults after demonstrating custom settings</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="kardl_reset.html">kardl_reset</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Change notation after fitting and summarizing</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="kardl.html">kardl</a></span><span class="op">(</span><span class="va">DriversKilled</span> <span class="op">~</span> <span class="va">PetrolPrice</span>, <span class="va">Seatbelts</span>, mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">kardl_set</span><span class="op">(</span>lag_notation <span class="op">=</span> <span class="st">"dynlm"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Optimal lags for each variable ( AIC ):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DriversKilled: 1, PetrolPrice: 2 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(formula = DriversKilled ~ PetrolPrice, data = Seatbelts, </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     mode = c(1, 2))</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            (Intercept)     L(DriversKilled, 1)       L(PetrolPrice, 1)  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               103.6207                 -0.5048               -398.8766  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> L(d(DriversKilled), 1)          d(PetrolPrice)    L(d(PetrolPrice), 1)  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 0.1540               -541.8266               -337.9085  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   L(d(PetrolPrice), 2)  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               206.3770  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="fu">kardl_set</span><span class="op">(</span>lag_notation <span class="op">=</span> <span class="st">"math"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_summary</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(formula = DriversKilled ~ PetrolPrice, data = Seatbelts, </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     mode = c(1, 2))</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Min      1Q  Median      3Q     Max </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -48.645 -13.758  -2.359  13.550  58.315 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                       Estimate Std. Error t value Pr(&gt;|t|)    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)          103.62065   19.27704   5.375 2.32e-07 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DriversKilled[t-1]    -0.50479    0.06923  -7.291 9.09e-12 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PetrolPrice[t-1]    -398.87661  134.28184  -2.970  0.00337 ** </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ΔDriversKilled[t-1]    0.15403    0.07365   2.091  0.03789 *  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ΔPetrolPrice[t]     -541.82661  464.91667  -1.165  0.24537    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ΔPetrolPrice[t-1]   -337.90853  443.44094  -0.762  0.44704    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ΔPetrolPrice[t-2]    206.37701  466.94409   0.442  0.65903    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residual standard error: 19.47 on 182 degrees of freedom</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   (3 observations deleted due to missingness)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Multiple R-squared:  0.2406,	Adjusted R-squared:  0.2156 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F-statistic: 9.611 on 6 and 182 DF,  p-value: 3.516e-09</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="fu"><a href="kardl_reset.html">kardl_reset</a></span><span class="op">(</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

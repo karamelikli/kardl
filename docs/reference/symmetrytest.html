@@ -19,7 +19,7 @@ are statistically different."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">kardl</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -127,14 +127,11 @@ hypotheses for the short-run variables.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>This function evaluates whether the inclusion of a particular variable in the
-model follows a linear relationship or exhibits a non-linear pattern. By
-analyzing the behavior of the variable, the function helps to identify if the
-relationship between the variable and the outcome of interest adheres to a
-straight-line assumption or if it deviates, indicating a non-linear
-interaction. This distinction is important in model specification, as it
-ensures that the variable is appropriately represented, which can enhance the
-model's accuracy and predictive performance.</p>
+    <p>The tests assess equality of the included positive/negative long-run
+slopes and equality of the sums of short-run difference coefficients.
+They do not test for every form of nonlinearity. Non-rejection is not
+proof of symmetry, and cumulative short-run symmetry does not require
+coefficient equality at each individual lag.</p>
 <p>The symmetry test is a statistical procedure used to assess the presence of
 symmetry in the relationship between variables in a model. It is particularly
 useful in econometric analysis, where it helps to identify whether the
@@ -164,28 +161,59 @@ $$</p>
 variables in a kardl model. It uses the <code><a href="https://rdrr.io/pkg/nlWaldTest/man/nlWaldtest.html" class="external-link">nlWaldtest</a></code>
 function from the <span class="pkg">nlWaldTest</span> package for long-run variables and the
 <code><a href="https://rdrr.io/pkg/car/man/linearHypothesis.html" class="external-link">linearHypothesis</a></code> function from the <span class="pkg">car</span> package for
-short-run variables.
-The hypotheses for the long-run variables are:
+short-run variables.</p>
+<p><strong>Long-run symmetry (ratio parameterisation)</strong></p>
+<p>The long-run test is performed on the long-run coefficients
+(ratio form) rather than on the unrestricted level coefficients:
 $$
     H_{0}: -\frac{\eta^{+}_{1}}{\eta_{0}} = -\frac{\eta^{-}_{1}}{\eta_{0}}
 $$
 $$
     H_{1}: -\frac{\eta^{+}_{1}}{\eta_{0}} \neq -\frac{\eta^{-}_{1}}{\eta_{0}}
-$$</p>
-<p>The hypotheses for the short-run variables are:
+$$
+For \(\eta_0 \neq 0\), this null is algebraically equivalent to
+\(\eta_1^{+} = \eta_1^{-}\). The implemented Wald statistic uses the
+gradient of the ratio-form restriction. Wald statistics are not invariant
+to nonlinear reparameterisation, so its finite-sample value can differ
+from that obtained from the linear coefficient-difference restriction.
+This implementation does not establish superior size or power for either
+parameterisation. Near-zero adjustment coefficients can make the ratio
+and its local approximation unreliable.</p>
+<p><strong>Short-run symmetry</strong></p>
+<p>The short-run hypotheses are:
 $$
   H_{0}: \sum_{j = 0}^{q}{\beta^{+}_{j}} = \sum_{j = 0}^{m}{\beta^{-}_{j}}
 $$
 $$
   H_{1}: \sum_{j = 0}^{q}{\beta^{+}_{j}} \neq \sum_{j = 0}^{m}{\beta^{-}_{j}}
-$$</p>
+$$
+Note that the lag orders \(q\) and \(m\) may differ when
+<code>different_asym_lag = TRUE</code> (the default). In that case the restriction
+compares the cumulative sum of the positive-branch coefficients with the
+cumulative sum of the negative-branch coefficients, which may contain an
+unequal number of terms. This is a cumulative restriction, not equality
+of the coefficients at every lag. The test statistic does not adjust for
+the fact that the lag structure itself was selected on the same sample.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="methodological-basis">Methodological basis<a class="anchor" aria-label="anchor" href="#methodological-basis"></a></h2>
+
+
+<p>The symmetry restrictions follow Shin, Yu, and Greenwood-Nimmo (2014).
+Long-run restrictions are tested as nonlinear functions of estimated
+coefficients; short-run restrictions compare included coefficient sums.
+The Wald calculation uses the fitted coefficient covariance and a local
+approximation for nonlinear restrictions. The selected F or chi-squared
+reference is not a bootstrap test of cointegration.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Shin, Y., Yu, B., &amp; Greenwood-Nimmo, M. (2014). Modelling asymmetric
+    <p>Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
 cointegration and dynamic multipliers in a nonlinear ARDL framework.
-Festschrift in honor of Peter Schmidt: Econometric methods and applications,
-281-314.</p>
+In R. C. Sickles and W. C. Horrace (eds.), <em>Festschrift in Honor of
+Peter Schmidt: Econometric Methods and Applications</em>, pp. 281–314.
+Springer. <a href="https://doi.org/10.1007/978-1-4899-8008-3_9" class="external-link">doi:10.1007/978-1-4899-8008-3_9</a>
+.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -226,12 +254,12 @@ Festschrift in honor of Peter Schmidt: Econometric methods and applications,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   PetrolPrice</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    H0: - Coef(L1.PetrolPrice_POS)/Coef(L1.DriversKilled) = - Coef(L1.PetrolPrice_NEG)/Coef(L1.DriversKilled)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    H1: At least one coefficient differs from zero.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    H1: The positive and negative long-run multipliers differ.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Decision: Fail to Reject H0 at 5% level. Indicating long-run symmetry for variable PetrolPrice.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   drivers</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    H0: - Coef(L1.drivers_POS)/Coef(L1.DriversKilled) = - Coef(L1.drivers_NEG)/Coef(L1.DriversKilled)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    H1: At least one coefficient differs from zero.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    H1: The positive and negative long-run multipliers differ.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Decision: Fail to Reject H0 at 5% level. Indicating long-run symmetry for variable drivers.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -267,12 +295,12 @@ Festschrift in honor of Peter Schmidt: Econometric methods and applications,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   PetrolPrice</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    H0: - Coef(L1.PetrolPrice_POS)/Coef(L1.DriversKilled) = - Coef(L1.PetrolPrice_NEG)/Coef(L1.DriversKilled)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    H1: At least one coefficient differs from zero.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    H1: The positive and negative long-run multipliers differ.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Decision: Fail to Reject H0 at 1% level. Indicating long-run symmetry for variable PetrolPrice.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   drivers</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    H0: - Coef(L1.drivers_POS)/Coef(L1.DriversKilled) = - Coef(L1.drivers_NEG)/Coef(L1.DriversKilled)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    H1: At least one coefficient differs from zero.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    H1: The positive and negative long-run multipliers differ.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Decision: Fail to Reject H0 at 1% level. Indicating long-run symmetry for variable drivers.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -309,12 +337,12 @@ Festschrift in honor of Peter Schmidt: Econometric methods and applications,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variable: PetrolPrice </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: - Coef(L1.PetrolPrice_POS)/Coef(L1.DriversKilled) = - Coef(L1.PetrolPrice_NEG)/Coef(L1.DriversKilled) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> H1: At least one coefficient differs from zero. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> H1: The positive and negative long-run multipliers differ. </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variable: drivers </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: - Coef(L1.drivers_POS)/Coef(L1.DriversKilled) = - Coef(L1.drivers_NEG)/Coef(L1.DriversKilled) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> H1: At least one coefficient differs from zero. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> H1: The positive and negative long-run multipliers differ. </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># To get the null and alternative hypotheses of the test in short-run,</span></span></span>

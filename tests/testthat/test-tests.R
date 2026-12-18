@@ -1,11 +1,24 @@
-#' @srrstats {TS4.3} Verifies that the horizon index is stored in the result.
-#' @srrstats {G5.2} The test suite exercises representative successful calls
-#' and selected error conditions for post-estimation tests, multipliers, and
-#' bootstrap confidence intervals.
-#' @srrstats {G5.3} Tests verify expected classes, dimensions, and component
-#' values for all post-estimation objects.
-#' @srrstats {G5.4} Correctness tests compare selected outputs against
-#' expected structural properties of ARDL and NARDL models.
+#' @srrstats {TS4.3} Return values should explicitly include all appropriate
+#'   units and/or time scales.
+#' Evidence: R/extract.R; R/multipliers.R; R/prepare.R.
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
 test_that("Post-estimation tests run correctly", {
   kardl_reset()
   formula <- DriversKilled ~ PetrolPrice + drivers + trend
@@ -45,19 +58,19 @@ test_that("Post-estimation tests run correctly", {
 
 
   #' Test pssf
-  pf <- pssf(model, case = 3, signif_level = "auto")
+  pf <- pssf(model, case = "auto", signif_level = "auto")
   expect_s3_class(pf, c("kardl_test", "htest"))
   expect_identical(pf$type, "cointegration")
   expect_false(is.null(pf$statistic))
 
   #' Test psst
-  pt <- psst(model, case = 3, signif_level = "auto")
+  pt <- psst(model, case = "auto", signif_level = "auto")
   expect_s3_class(pt, c("kardl_test", "htest"))
   expect_identical(pt$type, "cointegration")
   expect_false(is.null(pt$statistic))
 
   #' Test narayan
-  nr <- narayan(model, case = 3, signif_level = "auto")
+  nr <- narayan(model, case = "auto", signif_level = "auto")
   expect_s3_class(nr, c("kardl_test", "htest"))
   expect_identical(nr$type, "cointegration")
   expect_false(is.null(nr$statistic))
@@ -77,9 +90,10 @@ test_that("Post-estimation tests run correctly", {
   expect_s3_class(ec, c("kardl_lm", "lm"))
 })
 
-#' @srrstats {G5.7} Tests symmetry test when restricted to the long-run
-#' component, confirming short_wald_summary is NULL and long_wald_summary is
-#'  populated.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("symmetrytest with component = 'longrun' only works", {
   kardl_reset()
   model <- kardl(
@@ -92,9 +106,10 @@ test_that("symmetrytest with component = 'longrun' only works", {
   expect_false(is.null(st$long_wald_summary))
   expect_null(st$short_wald_summary)
 })
-#' @srrstats {G5.7} Tests symmetry test when restricted to the short-run
-#' component, confirming long_wald_summary is NULL and short_wald_summary is
-#' populated.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("symmetrytest with component = 'shortrun' only works", {
   kardl_reset()
   model <- kardl(
@@ -107,8 +122,10 @@ test_that("symmetrytest with component = 'shortrun' only works", {
   expect_null(st$long_wald_summary)
   expect_false(is.null(st$short_wald_summary))
 })
-#' @srrstats {G5.7} Tests that chi-squared test type produces a Pr(>Chisq)
-#' column in the long_wald_summary table.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("symmetrytest with type = 'Chisq' works", {
   kardl_reset()
   model <- kardl(
@@ -121,8 +138,10 @@ test_that("symmetrytest with type = 'Chisq' works", {
   expect_identical(st$type, "Chisq")
   expect_true("Pr(>Chisq)" %in% colnames(st$long_wald_summary))
 })
-#' @srrstats {G5.7} Confirms that when `vars` is restricted to a single
-#' variable, only that variable appears in the long_wald_summary row names.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("symmetrytest with specific vars argument works", {
   kardl_reset()
   model <- kardl(
@@ -134,10 +153,16 @@ test_that("symmetrytest with specific vars argument works", {
   expect_s3_class(st, "kardl_symmetric")
   expect_identical(rownames(st$long_wald_summary), "PetrolPrice")
 })
-#' @srrstats {G5.2b} Checks that a variable name not in the model produces
-#' an informative error.
-#' @srrstats {G5.8} Verifies edge-condition handling for invalid variable
-#'  selection.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("symmetrytest errors on bad vars", {
   kardl_reset()
   model <- kardl(
@@ -147,8 +172,12 @@ test_that("symmetrytest errors on bad vars", {
   )
   expect_error(symmetrytest(model, selected_vars = "NOTAVAR"))
 })
-#' @srrstats {G5.2b} Confirms that passing an ECM object to `symmetrytest()`
-#' triggers an informative error.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("symmetrytest errors on ECM model", {
   kardl_reset()
   ec <- ecm(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -157,13 +186,20 @@ test_that("symmetrytest errors on ECM model", {
   expect_error(symmetrytest(ec), "ECM")
 })
 
-#' @srrstats {G5.2b} Checks that a plain `lm` object is rejected with an error.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("symmetrytest errors on non-kardl_lm input", {
   expect_error(symmetrytest(lm(mpg ~ wt, data = mtcars)))
 })
 
-#' @srrstats {G5.7} Tests `pssf()` with an explicitly specified significance
-#' level, confirming both test and summary objects are returned correctly.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("pssf with specific signif_level works", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -175,8 +211,10 @@ test_that("pssf with specific signif_level works", {
   expect_s3_class(sm, "kardl_test_summary")
 })
 
-#' @srrstats {G5.7} Tests that a numeric significance level is accepted and
-#' coerced to a character value internally.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("pssf with numeric signif_level works", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -186,8 +224,10 @@ test_that("pssf with numeric signif_level works", {
   expect_s3_class(pf, "kardl_test")
 })
 
-#' @srrstats {G5.7} Tests `pssf()` under the unrestricted-intercept-and-trend
-#' case specification.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("pssf with case = 5 (trend model) works", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -197,8 +237,12 @@ test_that("pssf with case = 5 (trend model) works", {
   expect_s3_class(pf, "kardl_test")
 })
 
-#' @srrstats {G5.2b} Checks that passing an ECM object to `pssf()` produces
-#' an informative error.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("pssf errors on ECM model", {
   kardl_reset()
   ec <- ecm(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -207,7 +251,10 @@ test_that("pssf errors on ECM model", {
   expect_error(pssf(ec))
 })
 
-#' @srrstats {G5.8} Checks that an out-of-range case value is rejected.
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("pssf errors on invalid case", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -216,8 +263,10 @@ test_that("pssf errors on invalid case", {
   expect_error(pssf(model, case = 99))
 })
 
-#' @srrstats {G5.8} Checks that an unsupported significance level string
-#' is rejected before the test is performed.
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("pssf errors on invalid signif_level", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -226,32 +275,45 @@ test_that("pssf errors on invalid signif_level", {
   expect_error(pssf(model, signif_level = "0.03"))
 })
 
-#' @srrstats {G5.7} Tests the PSS t-test on an ECM object where the
-#' error-correction residual is the test variable.
-test_that("psst with ECM model works (uses EcmRes as test var)", {
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
+test_that("psst rejects an unvalidated two-stage ECM reference distribution", {
   kardl_reset()
   ec <- ecm(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
     mode = c(1, 1, 1)
   )
-  pt <- psst(ec)
-  expect_s3_class(pt, "kardl_test")
-  sm <- summary(pt)
-  expect_s3_class(sm, "kardl_test_summary")
+  expect_error(psst(ec), "not validated.*two-stage ECM")
 })
 
-#' @srrstats {G5.4} Checks that the case auto-adjustment logic correctly
-#' detects a trend term and elevates the case to 5.
-test_that("psst with trend model auto-adjusts to case 5", {
-  kardl_reset()
-  model <- kardl(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
-    mode = c(1, 1, 1)
-  )
-  pt <- psst(model, case = 3)
-  expect_s3_class(pt, "kardl_test")
-  expect_identical(pt$case, 5) #' auto-adjusted because model has trend
-})
+#' @srrstats {G5.4} Independent restricted-OLS, explicit-grid and
+#'   known-equation/recursion checks cover selected cases. This is not a
+#'   completed cross-software benchmark, all-table publication audit or
+#'   interval-coverage study.
+#' Evidence: tests/testthat/test-bounds-deterministic-cases.R;
+#'   tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-ecm-postestimation.R.
+test_that(
+  "psst auto uses case 5 for generated trends without changing explicit case 3",
+  {
+    kardl_reset()
+    model <- kardl(
+      DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
+      mode = c(1, 1, 1)
+    )
+    pt <- psst(model, case = "auto")
+    expect_s3_class(pt, "kardl_test")
+    expect_identical(pt$case, 5)
+    expect_error(psst(model, case = 3), "incompatible")
+  }
+)
 
-#' @srrstats {G5.8} Verifies that an invalid case value is rejected.
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("psst errors on invalid case", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -260,7 +322,10 @@ test_that("psst errors on invalid case", {
   expect_error(psst(model, case = 99))
 })
 
-#' @srrstats {G5.7} Tests the Narayan small-sample bounds test under case 5.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("narayan with case = 5 works", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -270,8 +335,10 @@ test_that("narayan with case = 5 works", {
   expect_s3_class(nr, "kardl_test")
 })
 
-#' @srrstats {G5.7} Tests `narayan()` with an explicit 1% significance level
-#' and confirms that `summary()` dispatches correctly.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("narayan with specific signif_level works", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers, Seatbelts,
@@ -283,8 +350,12 @@ test_that("narayan with specific signif_level works", {
   expect_s3_class(sm, "kardl_test_summary")
 })
 
-#' @srrstats {G5.2b} Checks that passing an ECM object to `narayan()` is
-#' rejected.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("narayan errors on ECM model", {
   kardl_reset()
   ec <- ecm(DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
@@ -293,7 +364,10 @@ test_that("narayan errors on ECM model", {
   expect_error(narayan(ec))
 })
 
-#' @srrstats {G5.8} Verifies that case = 1 (unsupported by Narayan) is rejected.
+#' @srrstats {G5.8} Edge condition tests should test that extreme data
+#'   properties produce expected behaviour such as clear warnings or errors.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 test_that("narayan errors on invalid case", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers, Seatbelts,
@@ -302,10 +376,13 @@ test_that("narayan errors on invalid case", {
   expect_error(narayan(model, case = 1))
 })
 
-#' @srrstats {G5.7} Tests that the `min_prob` threshold filters coefficients
-#' and returns a `kardl_mplier` object with the correct number of rows.
-#' @srrstats {TS4.3} Verifies the horizon index dimension of the returned
-#' mpsi matrix.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
+#' @srrstats {TS4.3} Return values should explicitly include all appropriate
+#'   units and/or time scales.
+#' Evidence: R/extract.R; R/multipliers.R; R/prepare.R.
 test_that("mplier with min_prob > 0 works", {
   kardl_reset()
   model <- kardl(
@@ -318,12 +395,20 @@ test_that("mplier with min_prob > 0 works", {
   expect_identical(nrow(mp$mpsi), 11L)
 })
 
-#' @srrstats {G5.2b} Checks that a plain `lm` object is rejected by `mplier()`.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("mplier errors on non-kardl_lm input", {
   expect_error(mplier(lm(mpg ~ wt, data = mtcars)))
 })
 
-#' @srrstats {G5.7} Tests `mplier()` on a long-run-asymmetric (SA) model.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("mplier with lasymmetric model works", {
   kardl_reset()
   model <- kardl(DriversKilled ~ lasymmetric(PetrolPrice), Seatbelts,
@@ -333,7 +418,10 @@ test_that("mplier with lasymmetric model works", {
   expect_s3_class(mp, "kardl_mplier")
 })
 
-#' @srrstats {G5.7} Tests `mplier()` on a short-run-asymmetric (AS) model.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("mplier with sasymmetric model works", {
   kardl_reset()
   model <- kardl(
@@ -346,10 +434,14 @@ test_that("mplier with sasymmetric model works", {
 })
 
 
-#' @srrstats {G5.5} The bootstrap resampling uses a random seed approach
-#' (set externally before test runs under `testthat`).
-#' @srrstats {G5.3} Checks that the returned `kardl_boot` object has the
-#' correct class, level, horizon, and a non-NULL `mpsi` component.
+#' @srrstats {G5.5} Correctness tests should be run with a fixed random seed.
+#' Evidence: tests/testthat/test-multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 test_that("bootstrap with asymmetric model works", {
   kardl_reset()
   model <- kardl(DriversKilled ~ asymmetric(PetrolPrice), Seatbelts,
@@ -362,14 +454,20 @@ test_that("bootstrap with asymmetric model works", {
   expect_false(is.null(bt$mpsi))
 })
 
-#' @srrstats {G5.2b} Confirms that a plain `lm` object is rejected
-#' by `bootstrap()`.
+#' @srrstats {G5.2b} Explicit tests should demonstrate conditions which trigger
+#'   every one of those messages, and should compare the result with expected
+#'   values.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 test_that("bootstrap errors on non-kardl_lm input", {
   expect_error(bootstrap(lm(mpg ~ wt, data = mtcars)))
 })
 
-#' @srrstats {G5.7} Tests that `bootstrap()` runs on a linear (non-asymmetric)
-#' model without attempting to compute confidence interval columns.
+#' @srrstats {G5.7} Algorithm performance tests should test that the
+#'   implementation performs as expected as properties of data change.
+#' Evidence: tests/testthat/test-grid-selection.R;
+#'   tests/testthat/test-multiplier-horizon.R.
 test_that("bootstrap with linear model (no CI columns) still works", {
   kardl_reset()
   model <- kardl(DriversKilled ~ PetrolPrice + drivers, Seatbelts,

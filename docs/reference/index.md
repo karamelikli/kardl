@@ -28,14 +28,14 @@
 - [`mplier()`](https://karamelikli.github.io/kardl/reference/mplier.md)
   **\[superseded\]** : Compute Dynamic Multipliers for KARDL Models
 - [`narayan()`](https://karamelikli.github.io/kardl/reference/narayan.md)
-  **\[superseded\]** : Narayan Bounds Test
+  : Bounds F-Statistic Using Narayan Finite-Sample Critical Values
 - [`parse_formula_vars()`](https://karamelikli.github.io/kardl/reference/parse_formula_vars.md)
   **\[experimental\]** : Parse Formula Variables
 - [`parse_model_specs()`](https://karamelikli.github.io/kardl/reference/parse_model_specs.md)
   **\[experimental\]** : Parse model specifications from user inputs
-- [`pssf()`](https://karamelikli.github.io/kardl/reference/pssf.md)
-  **\[superseded\]** : Pesaran, Shin, and Smith Bounds F-Test
-- [`psst()`](https://karamelikli.github.io/kardl/reference/psst.md)
-  **\[superseded\]** : Pesaran, Shin, and Smith t Bounds Test
+- [`pssf()`](https://karamelikli.github.io/kardl/reference/pssf.md) :
+  Bounds F-Statistic and Critical-Value Selection
+- [`psst()`](https://karamelikli.github.io/kardl/reference/psst.md) :
+  Auxiliary PSS t-Bounds Statistic
 - [`symmetrytest()`](https://karamelikli.github.io/kardl/reference/symmetrytest.md)
   **\[superseded\]** : Symmetry Test for Nonlinear kardl Models

@@ -23,7 +23,7 @@ lower bounds for the confidence interval."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">kardl</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,31 +87,30 @@ compute the dynamic multipliers.</p></dd>
 
 
 <dt id="arg-horizon">horizon<a class="anchor" aria-label="anchor" href="#arg-horizon"></a></dt>
-<dd><p>An integer specifying the horizon over which dynamic
-multipliers will be computed. The horizon defines the time frame for
-the analysis (e.g., 40 periods).</p></dd>
+<dd><p>Non-negative integer. Last response period to compute;
+includes periods <code>0:horizon</code>. Default is <code>80</code> observation
+periods, matching <code><a href="mplier.html">mplier</a></code>. This fixed window does not
+guarantee convergence; choose it for the data frequency and question,
+and extend it when assessing persistent dynamics.</p></dd>
 
 
 <dt id="arg-replications">replications<a class="anchor" aria-label="anchor" href="#arg-replications"></a></dt>
 <dd><p>An integer indicating the number of bootstrap
-replications to perform. Higher values increase accuracy but also
-computational time. Default is <code>100</code>.</p></dd>
+replications to perform. Higher values reduce resampling Monte Carlo
+error and increase computational time; nominal coverage is not
+guaranteed. Must be at least 2. Default is <code>100</code>, retained
+for compatibility; use at least 1,000 for reported interval inference.</p></dd>
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
-<dd><p>A numeric value specifying the confidence level for the
-intervals (e.g., 95 for 95% confidence). Default is <code>90</code>.</p></dd>
+<dd><p>A numeric value specifying the nominal confidence level for the
+intervals, in percent (95 means 95 percent, not 0.95). Must be
+strictly between 0 and 100. Default is <code>95</code>.</p></dd>
 
 
 <dt id="arg-min-prob">min_prob<a class="anchor" aria-label="anchor" href="#arg-min-prob"></a></dt>
-<dd><p>A numeric value specifying the minimum p-value threshold for
-including coefficients in the bootstrap. Coefficients with p-values
-above this threshold will be set to zero in the bootstrap samples.
-Default is <code>0</code> (no threshold). This parameter allows users to
-control the inclusion of coefficients in the bootstrap process based
-on their statistical significance. Setting a threshold can help focus
-the analysis on more relevant variables, but it may also exclude
-potentially important effects if set too stringently.</p></dd>
+<dd><p>Must be <code>0</code>. Coefficient filtering is unsupported for
+bootstrap inference; use the unfiltered fitted specification.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -135,15 +134,111 @@ each variable and time horizon.</p></li>
 <li><p><strong>vars</strong>: A list of variable information extracted from the
 model, including dependent variable, independent variables,
 asymmetric variables, and deterministic terms.</p></li>
-<li><p><strong>replications</strong>: The number of bootstrap replications performed.</p></li>
+<li><p><strong>replications</strong>: Requested replication count; see
+<code>bootstrap_info</code> for the number actually performed.</p></li>
 <li><p><strong>type</strong>: A character string indicating the type of analysis,
 in this case "bootstrap".</p></li>
+<li><p><strong>draws</strong>: Array (period, asymmetric variable, replication)
+containing the resampled signed multiplier differences.</p></li>
+<li><p><strong>bootstrap_info</strong>: Resampling/interval method, targets, seed,
+elapsed seconds, sample rows, and successful/failed replication counts.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The <code>mpsi</code> component of the output contains the dynamic multiplier
-estimates along with their upper and lower confidence intervals. These
-values are provided for each variable and at each time horizon.</p>
+    <p>Bootstrap intervals currently require an unrestricted model fitted with
+<code><a href="kardl.html">kardl()</a></code>; two-stage <code><a href="ecm.html">ecm()</a></code> fits are not supported. Point
+multipliers for two-stage ECMs remain available through <code><a href="mplier.html">mplier()</a></code>.</p>
+<p>The target for each regressor asymmetric in either run is its <code>_dif</code>
+path: positive-unit response plus signed negative-unit response.
+Equivalently,
+this is the positive multiplier derivative minus the negative-component
+derivative. Intervals are for this signed difference, not for each path,
+an absolute difference, a long-run ratio, or a cointegration statistic.</p>
+<p>The recursive residual bootstrap centers the fitted OLS residuals and samples
+them independently with replacement. Each simulation starts from the observed
+pre-sample dependent levels and propagates the fitted difference equation.
+Regressor/partial-sum paths, intercept (if present), trend, deterministic
+controls, estimation sample, and selected lag structure are held fixed.
+Dependent levels and lagged differences are rebuilt recursively; OLS then
+refits the same design specification, without repeating lag selection.
+Pointwise percentile limits use <code>stats::quantile(type = 7)</code> at the
+two tail probabilities implied by <code>level</code>.</p>
+<p>A bounds rejection does not rule out degenerate level relationships; see
+the corresponding section of <code><a href="pssf.html">pssf</a></code>. These multiplier intervals
+do not supply the extra regressor-level test or bootstrap critical values
+for cointegration, and cannot identify a missing long-run relation.</p>
+<p>This conditional model-based procedure presumes suitable exogenous
+conditioning regressors and independently distributed, homoskedastic
+innovations. It does not supply a simultaneous band, account for
+lag-selection
+uncertainty, or provide heteroskedasticity-robust bootstrap cointegration
+testing. General residual/percentile bootstrap principles are described by
+Davison and Hinkley (1997); that reference is not a proof of coverage for
+every NARDL or near-unit-root specification.</p>
+<p>Only finite, full-rank, unweighted OLS fits without offsets and with a
+contiguous estimation sample and complete initial dependent observations
+are supported. A failed/non-finite replication aborts with its index;
+failed draws are not discarded or retried. Purely symmetric models return
+point paths without resampling/intervals (successful count zero).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="recorded-coverage-limitation">Recorded coverage limitation<a class="anchor" aria-label="anchor" href="#recorded-coverage-limitation"></a></h2>
+
+
+<p>A two-seed experiment uses 250 outer samples per seed/sample-size/truth
+group, effective n = 80/200 and symmetric/asymmetric truths fitted with full
+asymmetry, an intercept and fixed difference lags (1,0,0). For each fit,
+500 draws construct nominal 95 percent pointwise intervals at horizons 0:24.
+At horizon 24, coverage ranges across seeds and truths from 80.0 to 85.2
+percent at n = 80 and 86.8 to 88.8 percent at n = 200. For example,
+80.0 percent has an unadjusted 95 percent Wilson Monte Carlo interval of
+74.6 to 84.5 percent. The all-25 intersection is 58.0 to 80.0 percent,
+a descriptive frequency rather than a simultaneous confidence level.
+Paired stresses retain the original shocks, fixed lags and bootstrap
+settings.
+A midpoint doubling of response-innovation standard deviation gives
+horizon-24
+coverage of 78.4 to 85.2 percent at n = 80 and 86.8 to 88.0 at n = 200.
+With constant variance and slower adjustment (-0.05 instead of -0.2),
+coverage is 62.4 to 68.0 percent and 61.2 to 80.8 percent, respectively.
+Long-run and impact slopes stay fixed; the transient target is recomputed
+using (1 + adjustment)^h. Every earlier baseline record reproduces exactly.
+The slower-adjustment comparison retains all 641 unstable bootstrap refits
+among two million refits; no unstable draw is discarded or retried.
+Sixteen selected installed full-array comparisons and complete independent
+summary checks support each paired study, not a second complete refit replay.
+These are bounded stress results, not a general persistence/variance effect,
+nominal-coverage guarantee, simultaneous band or robust correction.</p>
+<p>More replications reduce resampling Monte Carlo error; they do not establish
+nominal coverage. This records undercoverage in the recorded Gaussian
+families,
+not a universal failure rate, calibrated correction or empirical coverage.
+Worked examples retain 1,000 draws. The installed validation note describes
+the design and evidence limits; locate it with
+<code>system.file("VALIDATION.md", package = "kardl")</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="methodological-basis">Methodological basis<a class="anchor" aria-label="anchor" href="#methodological-basis"></a></h2>
+
+
+<p>Shin, Yu, and Greenwood-Nimmo (2014) define the underlying asymmetric
+multiplier quantities. Davison and Hinkley (1997) supply general
+model-based residual resampling and percentile-interval principles. The
+algorithm and scope above describe this package's specific implementation;
+neither citation is a claim of validated coverage for every specification.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+cointegration and dynamic multipliers in a nonlinear ARDL framework.
+In R. C. Sickles and W. C. Horrace (eds.), <em>Festschrift in Honor of
+Peter Schmidt: Econometric Methods and Applications</em>, pp. 281–314.
+Springer. <a href="https://doi.org/10.1007/978-1-4899-8008-3_9" class="external-link">doi:10.1007/978-1-4899-8008-3_9</a>
+.</p>
+<p>Davison, A. C. and Hinkley, D. V. (1997).
+<em>Bootstrap Methods and their Application</em>. Cambridge University Press.
+<a href="https://doi.org/10.1017/CBO9780511802843" class="external-link">doi:10.1017/CBO9780511802843</a>
+.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -163,7 +258,8 @@ values are provided for each variable and at each time horizon.</p>
 <span class="r-in"><span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">0</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Perform bootstrap with specific variables for plotting.</span></span></span>
+<span class="r-in"><span><span class="co"># API smoke example only: five draws are not enough for interval inference.</span></span></span>
+<span class="r-in"><span><span class="co"># Use at least 1,000 replications for reported results.</span></span></span>
 <span class="r-in"><span><span class="va">boot</span> <span class="op">&lt;-</span> <span class="fu">bootstrap</span><span class="op">(</span><span class="va">kardl_model</span>,</span></span>
 <span class="r-in"><span>  horizon <span class="op">=</span> <span class="fl">40</span>, level <span class="op">=</span> <span class="fl">95</span>, min_prob <span class="op">=</span> <span class="fl">0</span>,</span></span>
 <span class="r-in"><span>  replications <span class="op">=</span> <span class="fl">5</span>, seed <span class="op">=</span> <span class="fl">123L</span></span></span>
@@ -171,8 +267,8 @@ values are provided for each variable and at each time horizon.</p>
 <span class="r-in"><span><span class="co"># The boot object will include all plots for the specified variables</span></span></span>
 <span class="r-in"><span><span class="co"># Displaying the boot object provides an overview of its components.</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">boot</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mpsi"         "level"        "horizon"      "vars"         "replications"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6] "type"        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mpsi"           "level"          "horizon"        "vars"          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5] "replications"   "type"           "draws"          "bootstrap_info"</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Inspect the first few rows of the dynamic multiplier estimates.</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="kardl_extract.html">kardl_extract</a></span><span class="op">(</span><span class="va">boot</span>, <span class="st">"multipliers"</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -184,12 +280,12 @@ values are provided for each variable and at each time horizon.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 4      -45.445132       -42.43396       -87.87909  0.07860427 -0.07860427</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 5      -16.174940       -50.68350       -66.85844  0.07881651 -0.07881651</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   drivers_dif PetrolPrice_CI_upper PetrolPrice_CI_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1           0           -938.99956          -3796.38005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2           0            861.20791          -1161.15729</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3           0           1969.96034          -1105.81184</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4           0           2979.52196            -51.77537</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5           0             36.02301           -514.55055</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6           0             30.14345           -453.50063</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1           0           -947.62411          -3663.67117</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2           0            770.62960          -1153.59567</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3           0           1925.83140          -1006.10813</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4           0           2893.22530             58.83221</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5           0             19.62062           -492.52658</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6           0             15.67611           -444.85803</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">boot</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Summary of Dynamic Multipliers</span>
@@ -203,19 +299,19 @@ values are provided for each variable and at each time horizon.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  3rd Qu.:30   3rd Qu.: -14.99   3rd Qu.:   66.98   3rd Qu.:   51.99  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   :40   Max.   : 201.22   Max.   :  898.33   Max.   : 1068.73  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   drivers_POS       drivers_NEG        drivers_dif PetrolPrice_CI_upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Min.   :0.07703   Min.   :-0.08968   Min.   :0    Min.   :-939.0      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1st Qu.:0.07860   1st Qu.:-0.07860   1st Qu.:0    1st Qu.: 150.3      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Median :0.07860   Median :-0.07860   Median :0    Median : 150.3      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Mean   :0.07886   Mean   :-0.07886   Mean   :0    Mean   : 250.2      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3rd Qu.:0.07860   3rd Qu.:-0.07860   3rd Qu.:0    3rd Qu.: 150.3      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   :0.08968   Max.   :-0.07703   Max.   :0    Max.   :2979.5      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Min.   :0.07703   Min.   :-0.08968   Min.   :0    Min.   :-947.6      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1st Qu.:0.07860   1st Qu.:-0.07860   1st Qu.:0    1st Qu.: 134.0      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Median :0.07860   Median :-0.07860   Median :0    Median : 134.0      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Mean   :0.07886   Mean   :-0.07886   Mean   :0    Mean   : 230.1      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3rd Qu.:0.07860   3rd Qu.:-0.07860   3rd Qu.:0    3rd Qu.: 134.0      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   :0.08968   Max.   :-0.07703   Max.   :0    Max.   :2893.2      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  PetrolPrice_CI_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Min.   :-3796.38    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1st Qu.: -105.92    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Median : -105.92    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Mean   : -263.58    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3rd Qu.: -105.92    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   :  -51.78    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Min.   :-3663.67    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1st Qu.:  -98.47    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Median :  -98.47    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Mean   : -247.84    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3rd Qu.:  -98.47    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   :   58.83    </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve plots generated during the bootstrap process.</span></span></span>
 <span class="r-in"><span><span class="co"># Accessing all plots</span></span></span>
@@ -243,6 +339,7 @@ values are provided for each variable and at each time horizon.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://magrittr.tidyverse.org" class="external-link">magrittr</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># API smoke example only; increase replications for interval inference.</span></span></span>
 <span class="r-in"><span><span class="va">Seatbelts</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="kardl.html">kardl</a></span><span class="op">(</span><span class="va">DriversKilled</span> <span class="op">~</span> <span class="va">drivers</span> <span class="op">+</span> <span class="fu">asym</span><span class="op">(</span><span class="va">PetrolPrice</span><span class="op">)</span> <span class="op">+</span> <span class="va">trend</span>,</span></span>
 <span class="r-in"><span>    maxlag <span class="op">=</span> <span class="fl">2</span>,</span></span>

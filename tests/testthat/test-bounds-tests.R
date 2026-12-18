@@ -1,37 +1,40 @@
 #' Additional tests for bounds testing and decision functions
 #'
-#' @srrstats {G5.2} Tests exercise decision functions with various input
-#' conditions and significance levels.
-#' @srrstats {G5.3} Tests verify expected decision outputs and numeric codes.
-#' @srrstats {G5.4a} Tests simple deterministic cases for decision rules.
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
 
-test_that("pssf, psst, and narayan tests work with different cases", {
+
+test_that("bounds cases use compatible fitted deterministic terms", {
   kardl_reset()
-
-  model <- kardl(DriversKilled ~ PetrolPrice + drivers,
-    data = Seatbelts, maxlag = 2
+  plain <- kardl(
+    DriversKilled ~ PetrolPrice + drivers, Seatbelts,
+    mode = c(1, 0, 0)
   )
-
-  # Test pssf with different cases
-  for (case_num in c(1, 2, 3, 4, 5)) {
-    pssf_result <- pssf(model, case = case_num, sig = "auto")
-    expect_s3_class(pssf_result, "htest")
-    expect_s3_class(pssf_result, "kardl_test")
-    expect_true("statistic" %in% names(pssf_result))
-  }
-
-  # Test psst with different cases
-  for (case_num in c(1, 3, 5)) {
-    psst_result <- psst(model, case = case_num, sig = "auto")
-    expect_s3_class(psst_result, "htest")
-    expect_s3_class(psst_result, "kardl_test")
-  }
-
-  # Test narayan with different cases
-  for (case_num in c(2, 3, 4, 5)) {
-    narayan_result <- narayan(model, case = case_num, sig = "auto")
-    expect_s3_class(narayan_result, "htest")
-    expect_s3_class(narayan_result, "kardl_test")
+  none <- kardl(
+    DriversKilled ~ PetrolPrice + drivers - 1, Seatbelts,
+    mode = c(1, 0, 0)
+  )
+  trending <- kardl(
+    DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
+    mode = c(1, 0, 0)
+  )
+  fits <- list(none, plain, plain, trending, trending)
+  for (case in 1:5) {
+    f <- pssf(fits[[case]], case = case)
+    expect_s3_class(f, "kardl_test")
+    expect_equal(f$case, case)
+    if (case %in% c(1, 3, 5)) {
+      expect_equal(psst(fits[[case]], case = case)$case, case)
+    }
+    if (case > 1) expect_equal(narayan(fits[[case]], case = case)$case, case)
   }
 })
 
@@ -177,21 +180,26 @@ test_that("bounds tests handle edge cases", {
   expect_s3_class(pssf_max, "htest")
 })
 
-test_that("test case labels are correct", {
+test_that("test case labels correspond to the requested compatible case", {
   kardl_reset()
-
-  model <- kardl(DriversKilled ~ PetrolPrice + drivers,
-    data = Seatbelts,
-    maxlag = 1
+  plain <- kardl(
+    DriversKilled ~ PetrolPrice + drivers, Seatbelts,
+    mode = c(1, 0, 0)
   )
-
-  # Test that case labels exist and are Roman numerals
-  for (case_num in c(1, 2, 3, 4, 5)) {
-    pssf_result <- pssf(model, case = case_num, sig = "auto")
-    pssf_summ <- summary(pssf_result)
-
-    # Check that case_txt is a Roman numeral
-    expect_true(pssf_summ$case_txt %in% c("I", "II", "III", "IV", "V"))
+  none <- kardl(
+    DriversKilled ~ PetrolPrice + drivers - 1, Seatbelts,
+    mode = c(1, 0, 0)
+  )
+  trending <- kardl(
+    DriversKilled ~ PetrolPrice + drivers + trend, Seatbelts,
+    mode = c(1, 0, 0)
+  )
+  fits <- list(none, plain, plain, trending, trending)
+  for (case in 1:5) {
+    expect_identical(
+      summary(pssf(fits[[case]], case = case))$case_txt,
+      c("I", "II", "III", "IV", "V")[case]
+    )
   }
 })
 

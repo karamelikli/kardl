@@ -1,8 +1,16 @@
 #' Comprehensive tests for miscellaneous utility functions
 #'
-#' @srrstats {G5.2} Tests exercise utility functions with various inputs
-#' @srrstats {G5.3} Tests verify utility function outputs
-#' @srrstats {G5.4a} Tests handle edge cases
+#' @srrstats {G5.2} Appropriate error and warning behaviour of all functions
+#'   should be explicitly demonstrated through tests.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.3} For functions which are expected to return objects
+#'   containing no missing (NA) or undefined (NaN, Inf) values, the absence of
+#'   any such values in return objects should be explicitly tested.
+#' Evidence: tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-extract.R.
+
 
 test_that("replace_lag_var handles single variable", {
   string <- "L{lag}.{var_name}"

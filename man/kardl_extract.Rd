@@ -133,6 +133,10 @@ one of:
 \item{\strong{replications}:  Number of bootstrap replications.}
 \item{\strong{vars}:  Variables included in the bootstrap procedure.}
 \item{\strong{horizon}:  Multiplier horizon.}
+\item{\strong{draws}: Signed-difference draws by period, variable, and
+replication.}
+\item{\strong{bootstrap_info}: Method, seed, runtime, and replication
+accounting.}
 }
 }
 

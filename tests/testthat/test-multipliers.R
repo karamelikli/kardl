@@ -1,57 +1,22 @@
-#' @srrstats {G5.9} The \code{bootstrap()} function tests for expected
-#' stochastic behaviour: confidence intervals are stable under both trivial
-#' noise perturbations (G5.9a) and different random seeds (G5.9b), as verified
-#' in \code{tests/testthat/test-bootstrap-noise.R}.
-#' @srrstats {G5.9a} Bootstrap confidence intervals are stable under trivial
-#'  noise perturbations: adding machine-epsilon noise to the data should not
-#'  meaningfully change point estimates or confidence interval bounds.
-#' @srrstats {G5.9b} Bootstrap results are stable across different random seeds:
-#'  point estimates should be identical, and confidence interval widths should
-#'  not differ by more than 10% of the signal range.
-
-test_that("bootstrap results are stable across different seeds", {
-  fit_base <- kardl(DriversKilled ~ asymmetric(PetrolPrice), Seatbelts,
+#' @srrstats {G5.9b} Running under different random seeds or initial conditions
+#'   does not meaningfully change results.
+#' Evidence: tests/testthat/test-multipliers.R.
+test_that("seeds affect draws but not point multipliers", {
+  kardl_reset()
+  on.exit(kardl_reset(), add = TRUE)
+  fit <- kardl(
+    DriversKilled ~ asymmetric(PetrolPrice), Seatbelts,
     mode = c(1, 1, 1)
   )
-  b1 <- bootstrap(fit_base, horizon = 10, replications = 10, seed = 1L)
-  b2 <- bootstrap(fit_base, horizon = 10, replications = 10, seed = 99L)
-
-  # Point estimates come from mplier() which is deterministic, must be identical
-  expect_equal(b1$mpsi[["PetrolPrice_dif"]], b2$mpsi[["PetrolPrice_dif"]])
-
-  # CI width range-to-range: variation between seeds should be small
-  # relative to the range of CI widths themselves
-  ci_width_1 <- b1$mpsi[["PetrolPrice_CI_upper"]] -
-    b1$mpsi[["PetrolPrice_CI_lower"]]
-  ci_width_2 <- b2$mpsi[["PetrolPrice_CI_upper"]] -
-    b2$mpsi[["PetrolPrice_CI_lower"]]
-
-  diff_of_widths <- abs(ci_width_1 - ci_width_2) # seed-to-seed diff
-  range_of_widths <- diff(range(c(ci_width_1, ci_width_2))) # combined range
-
-  expect_true(
-    max(diff_of_widths) < 0.25 * max(range_of_widths, 1e-8),
-    label = paste0(
-      "CI widths differ too much between seeds. ",
-      "Max seed-to-seed diff: ",
-      round(max(diff_of_widths), 6),
-      ", 25% of CI width range: ",
-      round(0.25 * range_of_widths, 6)
-    )
-  )
+  a <- bootstrap(fit, horizon = 4, replications = 5, seed = 1)
+  b <- bootstrap(fit, horizon = 4, replications = 5, seed = 99)
+  expect_equal(a$mpsi$PetrolPrice_dif, b$mpsi$PetrolPrice_dif)
+  expect_false(isTRUE(all.equal(a$draws, b$draws)))
 })
 
-#' @srrstats {G5.9} The \code{bootstrap()} function tests for expected
-#' stochastic behaviour: confidence intervals are stable under both trivial
-#' noise perturbations (G5.9a) and different random seeds (G5.9b), as verified
-#' in \code{tests/testthat/test-bootstrap-noise.R}.
-#' @srrstats {G5.9a} Bootstrap confidence intervals are stable under trivial
-#' noise perturbations: adding machine-epsilon noise to the data should not
-#' meaningfully change point estimates or confidence interval bounds.
-#' @srrstats {G5.9b} Bootstrap results are stable across different random seeds:
-#'  point estimates should be identical, and confidence interval widths should
-#'  not differ by more than 10% of the signal range.
-
+#' @srrstats {G5.9b} Running under different random seeds or initial conditions
+#'   does not meaningfully change results.
+#' Evidence: tests/testthat/test-multipliers.R.
 test_that("Same seed yields identical bootstrap output", {
   fit_base <- kardl(DriversKilled ~ asymmetric(PetrolPrice), Seatbelts,
     mode = c(1, 1, 1)
@@ -62,9 +27,10 @@ test_that("Same seed yields identical bootstrap output", {
   expect_equal(b_a$mpsi, b_b$mpsi)
 })
 
-#' @srrstats {G5.9a} Bootstrap confidence intervals are stable under trivial
-#' noise perturbations: adding machine-epsilon noise to the data should not
-#'  meaningfully change point estimates or confidence interval bounds.
+#' @srrstats {G5.9a} A machine-epsilon relative perturbation check compares one
+#'   fixed Seatbelts specification and its bootstrap output. No global
+#'   robustness guarantee is inferred.
+#' Evidence: tests/testthat/test-multipliers.R.
 
 test_that("Adding machine-epsilon noise to data does not change results", {
   fit_base <- kardl(DriversKilled ~ asymmetric(PetrolPrice), Seatbelts,

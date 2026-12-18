@@ -4,7 +4,8 @@
 
 This dataset is **deprecated** and is provided for testing purposes only
 for versions of kardl before 2.0.5. It is retained for backward
-compatibility.
+compatibility. Now the **Seatbelts** dataset is used for testing
+purposes. Please use the Seatbelts dataset instead.
 
 ## Usage
 

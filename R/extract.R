@@ -116,6 +116,10 @@
 #'   \item{**replications**:  Number of bootstrap replications.}
 #'   \item{**vars**:  Variables included in the bootstrap procedure.}
 #'   \item{**horizon**:  Multiplier horizon.}
+#'   \item{**draws**: Signed-difference draws by period, variable, and
+#'   replication.}
+#'   \item{**bootstrap_info**: Method, seed, runtime, and replication
+#'   accounting.}
 #' }
 #'
 #' @section Components for `kardl_test` objects:
@@ -415,7 +419,10 @@ kardl_extract.kardl_boot <- function(
       "multipliers",
       "level",
       "replications",
-      "horizon"
+      "horizon",
+      "vars",
+      "draws",
+      "bootstrap_info"
     )
   )
 
@@ -423,9 +430,13 @@ kardl_extract.kardl_boot <- function(
     multipliers = kardl_object$mpsi,
     level = kardl_object$level,
     replications = kardl_object$replications,
-    horizon = kardl_object$horizon
+    horizon = kardl_object$horizon,
+    vars = kardl_object$vars,
+    draws = kardl_object$draws,
+    bootstrap_info = kardl_object$bootstrap_info
   )
 }
+
 #' Extract components from kardl test objects
 #'
 #' Extracts selected components from a `kardl_test` object, such as objects
@@ -817,6 +828,7 @@ kardl_extract.kardl_symmetric <- function(
       long_hypotheses = kardl_object$long_hypotheses,
       short_hypotheses = kardl_object$short_hypotheses
     )
+    lag_terms <- attr(out, "kardl_lag_terms", exact = TRUE)
     if (!is.null(variable)) {
       missing_vars <- setdiff(variable, names(out$H0))
 
@@ -841,6 +853,7 @@ kardl_extract.kardl_symmetric <- function(
       out <- setNames(list(out[[component]]), component)
     }
     class(out) <- c("kardl_hypotheses", "list")
+    attr(out, "kardl_lag_terms") <- lag_terms
     out
   }
 }

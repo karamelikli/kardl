@@ -76,14 +76,35 @@ prepare <- function(inputs) {
 #'   \item{extracted_info}{Processed model information including variables,
 #'         constant terms, and asymmetric specifications}
 #'
-#' @srrstats {G2.0} Implements assertions on formula presence
-#' @srrstats {G2.0a} Implements assertions on formula type
-#' @srrstats {G2.1} Validates formula is language type
-#' @srrstats {G2.1a} Validates formula is not character string
-#' @srrstats {G2.3a} Uses match.arg() for validating asymmetric types
-#' @srrstats {G2.13} Implements missing data checks through formula validation
-#' @srrstats {G2.14} Handles missing formula with explicit error message
-#'
+#' @srrstats {G2.0} Implement assertions on lengths of inputs, particularly
+#'   through asserting that inputs expected to be single- or multi-valued are
+#'   indeed so.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.0a} Provide explicit secondary documentation of any
+#'   expectations on lengths of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.1} Implement assertions on types of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.1a} Provide explicit secondary documentation of expectations on
+#'   data types of all vector inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.13} Statistical Software should implement appropriate checks
+#'   for missing data as part of initial pre-processing prior to passing data to
+#'   analytic algorithms.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
+#' @srrstats {G2.14} Where possible, all functions should provide options for
+#'   users to specify how to handle missing (NA) data.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 #' @section Developer Note:
 #' \strong{This function is not intended for general users of the kardl
 #' package.} It is designed as a low-level utility for developers who are
@@ -154,6 +175,29 @@ parse_model_specs <- function(inputs) {
   )
   extracted_info$deterministic <- unique(trimws(all_of_insides$deterministic))
 
+  # A bare trend is reserved for the generated observation index.
+  if (extracted_info$trend &&
+        ("trend" %in% colnames(inputs$data) ||
+           "trend" %in% extracted_info$deterministic)) {
+    stop(
+      "Bare `trend` requests a generated time trend and conflicts with a ",
+      "data column or deterministic(trend). Use deterministic(trend) alone ",
+      "for a supplied fixed control, or rename the data column before adding ",
+      "a generated trend.",
+      call. = FALSE
+    )
+  }
+  if (identical(parse_formula$response, "trend") ||
+    "trend" %in% c(
+      extracted_info$asym_long_vars, extracted_info$asym_short_vars
+    )) {
+    stop(
+      "Rename the data variable `trend` to use it as a response or ",
+      "dynamic regressor.",
+      call. = FALSE
+    )
+  }
+
   extracted_info$dependent_var <- parse_formula$response
   if (parse_formula$dot) {
     complete_vars <- colnames(inputs$data)
@@ -207,23 +251,36 @@ parse_model_specs <- function(inputs) {
 #' @return The updated model specification with verified user-defined lags and
 #'         maximum lag value.
 #'
-#' @srrstats {G2.0} The function checks for the validity of user-defined lags,
-#'           ensuring that they are numeric, non-decimal, and match the number
-#'           of variables in the model. It also provides descriptive error
-#'           messages if any of the checks fail, guiding the user to correct
-#'           their input.
-#' @srrstats {G2.4a} Integer-valued lag counts are enforced; non-integer values
-#'           produce an informative error before any lagged regressors are
-#'           constructed.
-#' @srrstats {G5.2a} Diagnostic messages identify the specific invalid lag
-#'           vector encountered by the user.
-#'
+#' @srrstats {G2.0} Implement assertions on lengths of inputs, particularly
+#'   through asserting that inputs expected to be single- or multi-valued are
+#'   indeed so.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.4a} Provide explicit conversion to integer via as.integer().
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
 #' @noRd
 
 verify_user_defined_lags <- function(spec) {
-  if (typeof(spec$args_info$mode) != "double") {
+  if (!typeof(spec$args_info$mode) %in% c("double", "integer") ||
+        is.object(spec$args_info$mode) || !is.null(dim(spec$args_info$mode))) {
     stop(
-      "User-defined value should have valid vector.",
+      "User-defined value should have valid vector. Supply a plain numeric ",
+      "vector with integer or double storage, no class and no dimensions. ",
+      "Classed values (including factors, dates, date-times, durations and ",
+      "AsIs) are not lag orders.",
+      call. = FALSE
+    )
+  }
+  if (length(spec$args_info$mode) == 0L ||
+        any(!is.finite(spec$args_info$mode))) {
+    stop(
+      "Fixed lag mode must contain finite lag orders; missing, NaN and ",
+      "infinite values are not supported.",
       call. = FALSE
     )
   }
@@ -267,6 +324,16 @@ verify_user_defined_lags <- function(spec) {
   }
 
   if (!is.null(names(spec$args_info$mode))) {
+    given_names <- names(spec$args_info$mode)
+    if (anyNA(given_names) || any(!nzchar(given_names)) ||
+          anyDuplicated(given_names) > 0L || !setequal(given_names, nlist)) {
+      stop(
+        "Named fixed lag mode must name each expected component exactly ",
+        "once: ",
+        paste(nlist, collapse = ", "), ".",
+        call. = FALSE
+      )
+    }
     yenisi <- c()
     for (i in seq_along(nlist)) {
       yenisi[nlist[i]] <- spec$args_info$mode[nlist[i]]
@@ -308,26 +375,30 @@ verify_user_defined_lags <- function(spec) {
 #' @return The original model specification if all checks pass. If any check
 #'         fails, an error is raised with a descriptive message.
 #'
-#' @srrstats {G2.0} The function checks for the presence and validity of the
-#'           model formula, data, criterion, and other parameters. It ensures
-#'           that the model formula is defined properly as a language object,
-#'           the data is provided, the criterion is either a function or one
-#'           of the predefined criteria, and that other parameters are of the
-#'           correct type (e.g., logical values for certain parameters). If
-#'           any of these checks fail, it raises an error with a descriptive
-#'           message to guide the user in correcting their input.
-#' @srrstats {G2.1} Validates that `formula` is a language object and `data`
-#'           is not NULL before extraction.
-#' @srrstats {G2.3} The `criterion` argument is validated against the set of
-#'           accepted string values `c("AIC","BIC","AICc","HQ","AdjR2")`; custom
-#'           functions are also accepted.
-#' @srrstats {G2.3a} Selection argument `criterion` is matched against
-#'           predefined acceptable values.
-#' @srrstats {G5.2a} Error messages identify the specific invalid input
-#'           (e.g., wrong criterion, non-logical flag, malformed batch string).
-#' @srrstats {G5.8a} Zero-length or malformed model inputs are rejected before
-#'           estimation.
-#'
+#' @srrstats {G2.0} Implement assertions on lengths of inputs, particularly
+#'   through asserting that inputs expected to be single- or multi-valued are
+#'   indeed so.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.1} Implement assertions on types of inputs.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.3} For univariate character input, restrict values to expected
+#'   options and handle or document case sensitivity.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G2.3a} Use match.arg() or equivalent where applicable to only
+#'   permit expected values.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
+#' @srrstats {G5.2a} Every message produced within R code by stop(), warning(),
+#'   message(), or equivalent should be unique.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R;
+#'   tests/testthat/test-bounds-deterministic-cases.R.
+#' @srrstats {G5.8a} Edge condition tests should cover zero-length data.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 #' @noRd
 
 check_inputs <- function(spec) {
@@ -387,7 +458,25 @@ check_inputs <- function(spec) {
       call. = FALSE
     )
   }
-  if (!all(spec$args_info$mode %in% c("grid_custom", "grid", "quick"))) {
+  if (length(spec$args_info$mode) == 0L) {
+    stop(
+      "Fixed lag mode must be a non-empty numeric vector or one automatic ",
+      "mode.",
+      call. = FALSE
+    )
+  }
+  if (is.character(spec$args_info$mode)) {
+    if (length(spec$args_info$mode) != 1L ||
+          !is.null(dim(spec$args_info$mode)) ||
+          is.na(spec$args_info$mode) ||
+          !spec$args_info$mode %in% c("grid_custom", "grid", "quick")) {
+      stop(paste0(
+        "User-defined value should have valid vector. ",
+        "Automatic mode must be one non-missing character value without ",
+        "dimensions: 'quick', 'grid' or 'grid_custom'."
+      ), call. = FALSE)
+    }
+  } else {
     spec <- verify_user_defined_lags(spec)
   }
   if (
@@ -408,6 +497,25 @@ check_inputs <- function(spec) {
     )
   }
 
+  if (is.character(spec$args_info$mode) &&
+        any(spec$args_info$mode %in% c("grid", "grid_custom")) &&
+        spec$args_info$maxlag < 2) {
+    stop(
+      "Grid searches require maxlag >= 2: dependent-difference lags run ",
+      "from 1 to maxlag - 1. Increase maxlag or supply a numeric mode ",
+      "vector for explicit lags.",
+      call. = FALSE
+    )
+  }
+  if (identical(as.character(spec$args_info$mode), "grid") &&
+        is.function(spec$args_info$criterion)) {
+    stop(
+      "mode = 'grid' supports built-in criteria only; use 'grid_custom' or ",
+      "'quick' for a criterion function.",
+      call. = FALSE
+    )
+  }
+
   spec
 }
 
@@ -424,14 +532,19 @@ check_inputs <- function(spec) {
 #' @return The updated model specification with detected variables, prepared
 #' variable lists, and model type information. If any variable is not found in
 #' the data, an error is raised with a descriptive message.
-#' @srrstats {G2.10} Variables are selected by name from the supplied data
-#' through formula parsing rather than by position-dependent assumptions.
-#' @srrstats {G2.11} Standard data-frame inputs are processed by checking all
-#' formula-referenced columns against `colnames(data)`.
-#' @srrstats {G5.8a} Variables not found in the data trigger descriptive errors
-#' before any estimation step.
-#'
-#'
+#' @srrstats {G2.10} Software should ensure that extraction or filtering of
+#'   single columns from tabular inputs should not presume any particular
+#'   default behaviour, and should ensure all column-extraction operations
+#'   behave consistently regardless of the class of tabular data used as input.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#' @srrstats {G2.11} Software should ensure that data.frame-like tabular objects
+#'   which have columns which do not themselves have standard class attributes
+#'   (typically, vector) are appropriately processed, and do not error without
+#'   reason.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#' @srrstats {G5.8a} Edge condition tests should cover zero-length data.
+#' Evidence: tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-bootstrap-inference.R.
 #' @noRd
 #'
 detect_vars <- function(spec) {
@@ -603,28 +716,36 @@ detect_vars <- function(spec) {
 #'   variables, and the original data is removed from the specification to avoid
 #'   confusion. If any variable is not found in the data, an error is raised
 #'   with a descriptive message.
-#' @srrstats {G2.4b} Numeric model variables are converted to numeric vectors
-#'   or matrix columns suitable for OLS before estimation.
-#' @srrstats {G2.4c} Variable names and parsed formula terms are handled as
-#'   character vectors when constructing lagged-variable names and asymmetric
-#'   components.
-#' @srrstats {G2.8} The original formula and data are converted into an
-#'   internal structure containing the dependent variable, regressors, lag
-#'   information, and generated variables.
-#' @srrstats {G2.9} Generated variable names for lagged, differenced, and
-#'   asymmetric components are constructed transparently so users can inspect
-#'   the resulting model object.
-#' @srrstats {TS1.4} Observational order is preserved during lag and difference
-#'   construction.
-#' @srrstats {TS2.1b} Structurally missing observations caused by lagging and
-#'   differencing are removed from the fitted sample.
-#' @srrstats {TS2.1c} The function does not impute missing time-series
-#'   observations.
+#' @srrstats {G2.4b} Provide explicit conversion to continuous via as.numeric().
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#' @srrstats {G2.4c} Provide explicit conversion to character via as.character()
+#'   (and not paste or paste0).
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#' @srrstats {G2.8} Software should provide appropriate conversion or dispatch
+#'   routines as part of initial pre-processing to ensure that all other
+#'   sub-functions of a package receive inputs of a single defined class or
+#'   type.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#' @srrstats {G2.9} Software should issue diagnostic messages for type
+#'   conversion in which information is lost or added.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#' @srrstats {TS1.4} The pre-processing function should maintain all time- or
+#'   date-based components or attributes of input data.
+#' Evidence: R/prepare.R; tests/testthat/test-parse-model-specs.R.
+#' @srrstats {TS2.1b} Provide an option to warn or ignore missing data, and
+#'   proceed to analyse irregular data, ensuring that results from function
+#'   calls with regular yet missing data return identical values to submitting
+#'   equivalent irregular data with no missing values.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R.
+#' @srrstats {TS2.1c} Provide an option to replace missing data with
+#'   appropriately imputed values.
+#' Evidence: R/prepare.R; R/kardl.R; R/multipliers.R.
 #' @noRd
 
 create_new_vars <- function(spec) {
   temp_data <- spec$args_info$data
-  if (is.null(colnames(temp_data))) {
+  source_names <- colnames(temp_data)
+  if (is.null(source_names)) {
     stop("`data` must have column names.", call. = FALSE)
   }
 
@@ -813,6 +934,9 @@ create_new_vars <- function(spec) {
   attr(spec$extracted_info$data, "description") <- paste0(
     "This value was created by adding new variables to the original data set ",
     "and removing the variables which are not used in the model."
+  )
+  spec$extracted_info$lag_terms <- kardl_lag_terms(
+    spec$extracted_info, spec$settings, spec$args_info$maxlag, source_names
   )
 
   spec

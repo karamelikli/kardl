@@ -11,8 +11,13 @@ mplier(kardl_model, horizon = 80, min_prob = 0, ...)
 \code{kardl_longrun}, representing a fitted KARDL model or its
 long-run representation.}
 
-\item{horizon}{Integer. Number of periods ahead for which dynamic multipliers
-are computed.}
+\item{horizon}{Non-negative integer. Last response period to compute;
+output includes periods \code{0:horizon} (\code{horizon + 1} rows).
+The default is \code{80} observation periods, retained for
+compatibility.
+It is a fixed computational window, not a convergence criterion.
+Choose an explicit horizon for the data frequency and question, and
+extend it to assess convergence for persistent fitted dynamics.}
 
 \item{min_prob}{Numeric. Minimum p-value threshold for including coefficients
 in the calculation. Coefficients with p-values above this threshold
@@ -31,7 +36,7 @@ A list of class \code{kardl_mplier} containing:
 \item \strong{mpsi}: Matrix of cumulative dynamic multipliers.
 \item \strong{omega}: Vector of omega coefficients (persistence structure).
 \item \strong{lambda}: Matrix of short-run dynamic coefficients.
-\item \strong{horizon}: Forecast horizon used.
+\item \strong{horizon}: Last response period computed.
 \item \strong{vars}: Extracted model variable structure.
 }
 }
@@ -46,6 +51,24 @@ as well as from long-run representations obtained via
 \code{kardl_longrun()}, using the corresponding S3 methods.
 }
 \details{
+For a two-stage \code{ecm()} fit, the error-correction residual is expanded
+using the stored first-stage regression and the fitted adjustment
+coefficient. The resulting paths describe that fitted two-stage ECM;
+\code{min_prob} must be zero for these objects. The negative-component
+path reports the response to a unit decrease; \code{_dif} is the positive
+path plus this signed negative path. No interval inference is performed
+by \code{mplier()}.
+
+Horizon length depends on persistence as well as lag order. For the stable
+model \eqn{y_t = \phi y_{t-1} + (1-\phi)x_t + u_t}, a permanent unit
+increase in \eqn{x} from period zero has response
+\eqn{m_h = 1-\phi^{h+1}} and long-run limit one. At \eqn{\phi=0.99},
+about 44.3 percent of the adjustment remains at period 80; at
+\eqn{\phi=0.5} the remaining gap is negligible. Thus even a first-order
+model can require a long horizon. A longer horizon cannot make unstable
+dynamics converge. Periods follow the observation frequency: 12 periods
+are one year for monthly observations and three years for quarterly data.
+
 The asymmetry structure is determined internally:
 \itemize{
 \item Variables in \code{extracted_info$asym_short_vars} are treated as
@@ -80,30 +103,48 @@ by the model. The function also allows users to set a minimum p-value
 threshold for including coefficients in the calculation, providing
 flexibility in focusing on statistically significant effects.
 
-The function constructs dynamic multipliers based on the recursive
-relationship:
+For each component, let \eqn{g_h} be the level response to a one-period
+unit change in that component, holding the conditioning paths fixed.
+The level-form distributed-lag coefficients \eqn{\lambda_h} and
+autoregressive coefficients \eqn{\omega_j} give
+\deqn{g_h = \lambda_h + \sum_{j=1}^{\min(h,p_y)} \omega_j g_{h-j},
+\qquad M_h = \sum_{s=0}^{h} g_s.}
+Here \eqn{p_y} is the number of level-form dependent lags,
+\eqn{\lambda_h=0} beyond the distributed-lag order, and the autoregressive
+sum is empty at \eqn{h=0}. The implementation first computes \eqn{g_h},
+then cumulatively sums it to obtain the permanent-unit-change response
+\eqn{M_h}. This distinguishes the impulse recursion from the cumulative
+path returned to users.
 
-\deqn{
-\psi_{h}^{+} = \sum_{i=0}^{h} \frac{\partial y_{t+i}}{\partial x_{t}^{+}},
-\quad
-\psi_{h}^{-} = \sum_{i=0}^{h} \frac{\partial y_{t+i}}{\partial x_{t}^{-}}
+For asymmetric regressors, the positive path is \eqn{M_h^+}; the displayed
+negative path is \eqn{-M_h^-}, the response to a unit decrease. The
+\code{_dif} path equals \eqn{M_h^+-M_h^-}. Stable unfiltered dynamics and
+a well-defined normalization are needed for the derivative paths to
+converge to their corresponding long-run slopes. Coefficient filtering
+through \code{min_prob} changes the fitted polynomial and is not justified
+by the cited theory as a general inference procedure.
+}
+\section{Conditional paths and identification}{
+
+These paths propagate a specified regressor change through the fitted
+equation, holding the other conditioning paths fixed. They are not identified
+structural shock responses by default. A policy-rate regressor or its signed
+partial sums do not supply an exogenous monetary-policy shock. A causal
+interpretation requires a separate defended identification design; the
+package does not provide an instrumental-variable or jointly identified
+structural system. See the scope section of \code{\link{kardl}}.
 }
 
-where \eqn{\psi_h^{+}} and \eqn{\psi_h^{-}} represent cumulative responses to
-positive and negative shocks.
+\section{Methodological basis}{
 
-The recursion is defined as:
-
-\deqn{
-\psi_h = \lambda_h + \sum_{j=1}^{p} \omega_j \psi_{h-j}
+Shin, Yu, and Greenwood-Nimmo (2014) develop asymmetric dynamic multipliers
+and their long-run limits in the NARDL framework. The recursion and sign
+convention above explain how this function represents those quantities.
+The two-stage \code{ecm()} extension expands its stored generated residual;
+it returns paths for that fitted equation and does not transfer unrestricted
+bounds distributions or bootstrap coverage to it.
 }
 
-where \eqn{\lambda_h} captures short-run effects and \eqn{\omega_j} reflects
-persistence through lagged dependent variables.
-
-When asymmetry is present, positive and negative shocks are propagated
-separately. Otherwise, the same dynamic path is used.
-}
 \examples{
 
 # This example demonstrates how to use the mplier function to calculate
@@ -158,6 +199,13 @@ plot(m, variable = "drivers", title = "Dynamic Multipliers for drivers")
 # you can use:
 plot(m, variable = "PetrolPrice", title = "")
 
+}
+\references{
+Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+cointegration and dynamic multipliers in a nonlinear ARDL framework.
+In R. C. Sickles and W. C. Horrace (eds.), \emph{Festschrift in Honor of
+Peter Schmidt: Econometric Methods and Applications}, pp. 281--314.
+Springer. \doi{10.1007/978-1-4899-8008-3_9}.
 }
 \seealso{
 \code{\link{bootstrap}}

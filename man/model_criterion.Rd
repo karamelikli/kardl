@@ -7,14 +7,8 @@
 model_criterion(lm_model, cr, ...)
 }
 \arguments{
-\item{lm_model}{An object containing the fitted model. The object should
-include at least:
-\itemize{
-\item \code{lm_model$model} - the actual fitted model object
-(e.g., from \code{lm}, \code{glm}).
-\item \code{k} - the number of estimated parameters.
-\item \code{n} - the sample size.
-}}
+\item{lm_model}{A fitted single-response linear model of class \code{lm}
+or an inheriting class such as \code{kardl_lm}.}
 
 \item{cr}{A character string specifying the criterion to compute.
 Options are \code{"AIC"}, \code{"BIC"}, \code{"AICc"},\code{"HQ"}
@@ -26,8 +20,9 @@ criteria.}
 function if \code{cr} is a function.}
 }
 \value{
-A numeric value representing the selected criterion, normalized
-by the sample size if one of the predefined options is used.
+The selected score. AIC/BIC/HQ and AICc use the documented
+per-observation scaling; AdjR2 is negative adjusted R-squared.
+AICc returns \code{Inf} when \eqn{n \leq K+1}.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#superseded}{\figure{lifecycle-superseded.svg}{options: alt='[Superseded]'}}}{\strong{[Superseded]}}
@@ -47,9 +42,19 @@ you can multiply the result by \code{-1}.
 
 Note: The predefined string options (e.g., \code{"AIC"}) are \strong{not}
 the same as the built-in R functions \code{AIC()} or \code{BIC()}.
-In particular, the values returned by this function are adjusted by
-dividing by the sample size \code{n} (i.e., normalized AIC/BIC), which
-makes it more comparable across datasets of different sizes.
+AIC/BIC/HQ retain the package's legacy regression-coefficient count
+(excluding residual variance); they are not \code{stats::AIC()}/n or
+\code{stats::BIC()}/n. AICc instead uses the Gaussian likelihood parameter
+count \eqn{K}, including residual variance, and divides the complete
+corrected criterion by \code{stats::nobs(lm_model)}.
+Dividing by sample size does not justify comparing different response
+observations. Lag candidates can lose different initial rows. For a
+conventional likelihood comparison, explicitly construct candidates on
+the same response rows. \code{kardl(selection_sample = "common")} can
+construct a shared response sample for its supported automatic OLS searches;
+this standalone scoring function does not align supplied models.
+AICc is a Gaussian linear-model score, not a guarantee of finite-sample
+validity for selected dynamic or heteroskedastic models.
 
 The function returns:
 \itemize{
@@ -57,13 +62,14 @@ The function returns:
 Criterion divided by \code{n}.
 \item \strong{"BIC"}:  \eqn{ \frac{\log(n) \cdot k - 2\ell}{n} } Bayesian
 Information Criterion divided by \code{n}.
-\item \strong{"AICc"}: \eqn{ \frac{2k(k+1)}{n - k - 1} +
- \frac{2k - 2\ell}{n} }
-Corrected Akaike Information Criterion divided by \code{n}.
+\item \strong{"AICc"}: \eqn{(-2\ell+2K+2K(K+1)/(n-K-1))/n}.
+The entire correction is divided by \eqn{n}; \eqn{K} is the
+\code{df} attribute of \code{logLik(lm_model)}. Undefined corrections
+with \eqn{n \leq K+1} have score \code{Inf}.
 \item \strong{"HQ"}: \eqn{ \frac{2 \log(\log(n)) \cdot k - 2\ell}{n} }
 Hannan-Quinn Criterion divided by \code{n}.
 \item \strong{"AdjR2"}: Adjusted R-squared, computed as
-\eqn{1 - \frac{(1 - R^2)(n - 1)}{n - k - 1}}. In this case, higher values
+\code{summary(lm_model)$adj.r.squared}. In this case, higher values
 indicate better models, but the function still returns the negative of the
 adjusted R-squared for consistency with the minimization approach of the
 other criteria.
@@ -114,6 +120,12 @@ my_cr_fun <- function(mod, ...) {
 }
 model_criterion(kardl_model, my_cr_fun)
 
+}
+\references{
+Hurvich CM, Tsai CL (1989). Regression and time series model selection in
+small samples. Biometrika, 76(2), 297--307.
+\doi{10.1093/biomet/76.2.297}.
+See also \code{stats::AIC} for the same-data comparison requirement.
 }
 \seealso{
 \code{\link{kardl}}

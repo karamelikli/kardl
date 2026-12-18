@@ -147,16 +147,17 @@ lmerge <- function(first, second, ...) {
 #'
 #' @seealso \code{\link[stats]{formula}} and \code{\link[base]{gregexpr}}
 #'
-#' @srrstats {G2.4c} Variable names and parsed formula terms are handled as
-#'           character vectors when constructing variable lists from the
-#'           formula.
-#' @srrstats {G2.6} One-dimensional variables selected through the formula are
-#'           extracted and aligned through this routine before lagged terms
-#'           are generated.
-#' @srrstats {G2.3b} Formula terms and asymmetry constructors are processed
-#'           consistently so that documented model syntax is interpreted as
-#'           intended.
-#'
+#' @srrstats {G2.4c} Provide explicit conversion to character via as.character()
+#'   (and not paste or paste0).
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#' @srrstats {G2.6} Software which accepts one-dimensional input should ensure
+#'   values are appropriately pre-processed regardless of class structures.
+#' Evidence: R/prepare.R; R/miscellaneous.R.
+#' @srrstats {G2.3b} Either use tolower() or equivalent to ensure input of
+#'   character parameters is not case dependent, or explicitly document that
+#'   parameters are strictly case-sensitive.
+#' Evidence: R/zzz.R; R/prepare.R; tests/testthat/test-error-conditions.R;
+#'   tests/testthat/test-review-settings-trend.R.
 #' @examples
 #'
 #' # Parse formulas containing various collection types like ()

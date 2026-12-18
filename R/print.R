@@ -128,6 +128,16 @@ print.kardl_boot <- function(x, ...) {
   kardl_print_wrapped({
     cat("kardl Bootstrap Results\n")
     cat("Confidence level:", x$level, "%\n")
+    if (!is.null(x$bootstrap_info)) {
+      cat(
+        "Intervals:", x$bootstrap_info$interval,
+        "for signed asymmetry differences\n"
+      )
+      cat(
+        "Successful / failed replications:", x$bootstrap_info$successful,
+        "/", x$bootstrap_info$failed, "\n"
+      )
+    }
     cat("Horizon:", x$horizon, "\n")
     print(x$mpsi, ...)
   })
@@ -160,15 +170,20 @@ print.summary.kardl_boot <- function(x, ...) {
 
 #' @export
 #' @method plot kardl_mplier
-#' @srrstats {TS5.0} A plot method is implemented for `kardl_mplier` objects
-#' returned by `mplier()`.
-#' @srrstats {TS5.1} The horizontal axis of multiplier plots is labelled as the
-#' horizon or time-step index.
-#' @srrstats {TS5.2} The horizon variable is plotted on the horizontal axis in
-#' dynamic multiplier visualisations.
-#' @srrstats {TS5.3} Multiplier plots display the horizon index used in the
-#' model output.
-#'
+#' @srrstats {TS5.0} Implement default plot methods for any implemented class
+#'   system.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+#' @srrstats {TS5.1} Multiplier plots use the horizon index on the horizontal
+#'   axis. Calendar/frequency-specific automatic axis units are a separate
+#'   unresolved requirement.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+#' @srrstats {TS5.2} Multiplier plots use the horizon index on the horizontal
+#'   axis. Calendar/frequency-specific automatic axis units are a separate
+#'   unresolved requirement.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
+#' @srrstats {TS5.3} Ensure that units of the time, frequency, or index variable
+#'   are printed by default on the axis.
+#' Evidence: R/print.R; R/multipliers.R; tests/testthat/test-print.R.
 #' @noRd
 plot.kardl_mplier <- function(x, variables = "all", title = NULL, ...) {
   mpsi <- x$mpsi
@@ -204,24 +219,28 @@ plot.kardl_mplier <- function(x, variables = "all", title = NULL, ...) {
 #' @export
 #' @method print kardl_hypotheses
 print.kardl_hypotheses <- function(x, ...) {
+  display <- kardl_display_hypotheses(x)
   kardl_print_wrapped({
     cat("Hypotheses:\n\n")
     vars <- names(x[[1]])
     if (is.null(vars)) {
-      cat(strwrap(x$H0, width = getOption("width")), "\n")
-      cat(strwrap(x$H1, width = getOption("width")), "\n")
+      cat(strwrap(display$H0, width = getOption("width")), "\n")
+      cat(strwrap(display$H1, width = getOption("width")), "\n")
     } else {
       for (v in vars) {
         cat("\nVariable:", v, "\n")
         if (!is.null(x$H0[[v]])) {
           cat(
-            strwrap(paste0("  H0: ", x$H0[[v]]), width = getOption("width")),
+            strwrap(
+              paste0("  H0: ", display$H0[[v]]),
+              width = getOption("width")
+            ),
             "\n"
           )
         }
         if (!is.null(x$H1[[v]])) {
           cat(strwrap(
-            paste0("  H1: ", enc2utf8(x$H1[[v]])),
+            paste0("  H1: ", enc2utf8(display$H1[[v]])),
             width = getOption("width")
           ), "\n\n")
         }
@@ -236,7 +255,7 @@ print.kardl_hypotheses <- function(x, ...) {
 #' @method print summary_kardl_longrun
 #' @noRd
 print.summary_kardl_longrun <- function(x, ...) {
-  kardl_print_wrapped({
+  header <- function() {
     kardl_cat("Call:\n", paste(deparse(x$call), collapse = "\n"), "\n",
       sep = ""
     )
@@ -245,8 +264,21 @@ print.summary_kardl_longrun <- function(x, ...) {
     cat(x$estimation_type, "\n")
 
     cat("\nCoefficients:\n")
-    printCoefmat(x$coefficients, ...)
-  })
+  }
+  if (kardl_get("lag_notation") == "kardl") {
+    kardl_print_wrapped({
+      header()
+      printCoefmat(x$coefficients, ...)
+    })
+  } else {
+    kardl_print_wrapped(header())
+    coefficients <- x$coefficients
+    rownames(coefficients) <- kardl_display_labels(
+      rownames(coefficients),
+      attr(x, "kardl_lag_terms", exact = TRUE)
+    )
+    printCoefmat(coefficients, ...)
+  }
 
   invisible(x)
 }
@@ -342,6 +374,8 @@ summary.kardl_symmetric <- function(object, level = 0.05, ...) {
 #' @noRd
 print.summary.kardl_symmetric <- function(x,
                                           digits = getOption("digits"), ...) {
+  long <- kardl_display_hypotheses(x$long_hypotheses)
+  short <- kardl_display_hypotheses(x$short_hypotheses)
   cat("Symmetry Test Summary\n\n")
   if (!is.null(x$long_wald_summary) && nrow(x$long_wald_summary) > 0) {
     kardl_print_wrapped({
@@ -352,8 +386,8 @@ print.summary.kardl_symmetric <- function(x,
 
     for (v in rownames(x$long_wald_summary)) {
       kardl_cat(v, indent = 2)
-      kardl_cat(paste0("H0: ", x$long_hypotheses$H0[[v]]), indent = 3)
-      kardl_cat(paste0("H1: ", enc2utf8(x$long_hypotheses$H1[[v]])), indent = 3)
+      kardl_cat(paste0("H0: ", long$H0[[v]]), indent = 3)
+      kardl_cat(paste0("H1: ", enc2utf8(long$H1[[v]])), indent = 3)
       kardl_cat(paste0("Decision: ", x$decision$long_run[[v]]), indent = 3)
       cat("\n")
     }
@@ -368,8 +402,8 @@ print.summary.kardl_symmetric <- function(x,
     cat("\nHypotheses:\n\n")
     for (v in rownames(x$short_wald_summary)) {
       kardl_cat(v, indent = 2)
-      kardl_cat(paste0("H0: ", x$short_hypotheses$H0[[v]]), indent = 3)
-      kardl_cat(paste0("H1: ", enc2utf8(x$short_hypotheses$H1[[v]])),
+      kardl_cat(paste0("H0: ", short$H0[[v]]), indent = 3)
+      kardl_cat(paste0("H1: ", enc2utf8(short$H1[[v]])),
         indent = 3
       )
       kardl_cat(paste0("Decision: ", x$decision$short_run[[v]]), indent = 3)
@@ -384,132 +418,61 @@ print.summary.kardl_symmetric <- function(x,
 #' @export
 #' @noRd
 print.kardl_test_summary <- function(x, digits = getOption("digits"), ...) {
+  hypotheses <- kardl_display_hypotheses(x$hypotheses)
   kardl_print_wrapped({
-    cat("KARDL Cointegration Test Summary\n\n")
+    cat("KARDL Bounds Test Summary\n\n")
     kardl_cat(x$method)
     cat("\n")
-
     stat_name <- names(x$statistic)
-    cat(
-      sprintf(
-        paste0("%s statistic = %.", digits, "f"),
-        stat_name,
-        unname(x$statistic)
-      )
+    kardl_cat(
+      sprintf("%s statistic = %.*g", stat_name, digits, unname(x$statistic))
     )
-    cat("\n\n")
-    kardl_cat("Critical Values (Lower & Upper Bounds):", indent = 0)
-
-    cv_table <- x$cr_vals
-    rownames(cv_table) <- paste0(
-      as.numeric(rownames(cv_table)) * 100,
-      "%"
-    )
-    out <- capture.output(print(cv_table, digits = digits, ...))
-    cat(paste0("  ", out), sep = "\n")
-
-    sig_level <- x$significance_level
-    crit_lower <- x$cr_vals[sig_level, "L"]
-    crit_upper <- x$cr_vals[sig_level, "U"]
-
-    cat("\n")
-    # Decision
-    cat("Decision:\n")
+    cat("\nCritical Values (I(0) & I(1) Bounds):\n")
+    cv <- x$cr_vals
+    rownames(cv) <- paste0(100 * as.numeric(rownames(cv)), "%")
+    print(cv, digits = digits, ...)
+    cat("\nDecision:\n")
     kardl_cat(x$decision, indent = 2)
-
-
-    cat("\n")
-    cat("Comparison:\n")
-
-    if (abs(x$statistic) < abs(crit_lower)) {
+    cat("\nComparison:\n")
+    if (identical(stat_name, "t")) {
       kardl_cat(
-        sprintf(
-          paste0(
-            "At the %.0f%% significance level, ",
-            "%s (%.", digits, "f) is below the lower bound (%s)."
-          ),
-          as.numeric(sig_level) * 100,
-          stat_name,
-          abs(x$statistic),
-          abs(crit_lower)
+        paste0(
+          "Compare the signed t statistic in the negative rejection tail; ",
+          "do not use its absolute value."
         ),
-        indent = 2
-      )
-
-      kardl_cat(
-        "This indicates that the variables do not move together in",
-        " the long run.",
-        indent = 2
-      )
-
-      kardl_cat("Conclusion: No evidence of cointegration.", indent = 2)
-    } else if (abs(x$statistic) > abs(crit_upper)) {
-      kardl_cat(
-        sprintf(
-          paste0(
-            "At the %.0f%% significance level, ",
-            "%s (%.", digits, "f) exceeds the upper bound (%s)."
-          ),
-          as.numeric(sig_level) * 100,
-          stat_name,
-          abs(x$statistic),
-          abs(crit_upper)
-        ),
-        indent = 2
-      )
-
-      kardl_cat(
-        "This indicates that the variables tend to move together over",
-        " time.",
-        indent = 2
-      )
-
-      kardl_cat(
-        "Conclusion: There is strong evidence of a long-run relationship",
-        " (cointegration).",
         indent = 2
       )
     } else {
       kardl_cat(
-        sprintf(
-          paste0(
-            "At the %.0f%% significance level, ",
-            "%s (%.", digits, "f) falls between the lower bound (%s) and",
-            " upper bound (%s)."
-          ),
-          as.numeric(sig_level) * 100,
-          stat_name,
-          abs(x$statistic),
-          abs(crit_lower),
-          abs(crit_upper)
+        paste0(
+          "Above the I(1) bound rejects the joint level restriction; ",
+          "below I(0) does not reject it. ",
+          "Bounds and boundary equality are inconclusive."
         ),
         indent = 2
       )
-
+    }
+    cat("\nHypotheses:\n")
+    kardl_cat(hypotheses$H0, indent = 2)
+    kardl_cat(hypotheses$H1, indent = 2)
+    cat("\nModel Details:\n")
+    kardl_cat(sprintf("Number of regressors (k): %d", x$k), indent = 2)
+    kardl_cat(paste("Case:", x$case_txt), indent = 2)
+    if (!is.null(x$sample.size)) {
+      kardl_cat(paste("Effective observations:", x$sample.size), indent = 2)
+    }
+    if (!is.null(x$critical_values)) {
+      kardl_cat(paste("Critical-value source:", x$critical_values), indent = 2)
+    }
+    if (!is.null(x$critical_sample_size) && !is.na(x$critical_sample_size)) {
       kardl_cat(
-        "This is an inconclusive zone where we cannot make a definitive",
-        " judgment.",
-        indent = 2
-      )
-      kardl_cat(
-        "Conclusion: The test does not provide clear evidence ",
-        "either way.",
+        paste("Tabulated sample size:", x$critical_sample_size),
         indent = 2
       )
     }
-
-    cat("\nHypotheses:\n")
-
-    kardl_cat(x$hypotheses$H0, indent = 2)
-    kardl_cat(x$hypotheses$H1, indent = 2)
-
-    cat("\nModel Details:\n")
-    kardl_cat(sprintf("Number of regressors (k): %d", x$k), indent = 2)
-    cat("  Case:", x$case, "\n")
-
-    if (!is.null(x$notes) && nzchar(x$notes)) {
-      cat("\nNote:\n")
-      kardl_cat(x$notes, indent = 2)
+    if (length(x$notes)) {
+      cat("\nNotes:\n")
+      for (note in x$notes) if (nzchar(note)) kardl_cat(note, indent = 2)
     }
   })
   invisible(x)
@@ -551,7 +514,14 @@ plot.kardl_long_run <- function(x, ...) {
 #' @method print kardl_lm
 #' @noRd
 print.kardl_lm <- function(x, ...) {
-  kardl_print_wrapped({
+  if (!is.null(x$est_info$original_call)) {
+    display_model <- x
+    display_model$call <- x$est_info$original_call
+  } else {
+    display_model <- x
+  }
+  class(display_model) <- setdiff(class(display_model), "kardl_lm")
+  show_model <- function() {
     kardl_cat("Optimal lags for each variable (", x$args_info$criterion, "):\n")
     kardl_cat(
       toString(sprintf(
@@ -561,7 +531,7 @@ print.kardl_lm <- function(x, ...) {
       )),
       "\n"
     )
-    NextMethod()
+    print(display_model, ...)
     if (!is.null(x$notes)) {
       cat("\nNotes:\n")
       for (note in x$notes) {
@@ -569,6 +539,94 @@ print.kardl_lm <- function(x, ...) {
       }
       cat("\n")
     }
-  })
+  }
+  if (kardl_get("lag_notation") == "kardl") {
+    kardl_print_wrapped(show_model())
+  } else {
+    names(display_model$coefficients) <- kardl_display_labels(
+      names(display_model$coefficients), kardl_model_lag_terms(x)
+    )
+    kardl_print_at_width(show_model())
+  }
   invisible(x)
 }
+
+#' @export
+#' @method summary kardl_lm
+#' @noRd
+summary.kardl_lm <- function(object, ...) {
+  result <- stats::summary.lm(object, ...)
+  if (!is.null(object$est_info$original_call)) {
+    result$call <- object$est_info$original_call
+  }
+  attr(result, "kardl_lag_terms") <- kardl_model_lag_terms(object)
+  class(result) <- c("summary.kardl_lm", class(result))
+  result
+}
+
+# Let base R lay out coefficient tables. Wrapping the resulting lines as
+# prose can split a label or remove the spaces aligning numeric columns.
+kardl_print_at_width <- function(expr) {
+  width <- kardl_get("print_wrap")
+  if (!is.null(width)) {
+    old <- options(width = max(10L, min(width, 10000L)))
+    on.exit(options(old))
+  }
+  force(expr)
+}
+
+#' @export
+#' @method print summary.kardl_lm
+#' @noRd
+print.summary.kardl_lm <- function(x, ...) {
+  display <- x
+  class(display) <- setdiff(class(display), "summary.kardl_lm")
+  if (kardl_get("lag_notation") == "kardl") {
+    print(display, ...)
+  } else {
+    terms <- attr(x, "kardl_lag_terms", exact = TRUE)
+    labels <- kardl_display_labels(names(x$aliased), terms)
+    names(display$aliased) <- labels
+    rownames(display$coefficients) <- labels[match(
+      rownames(x$coefficients),
+      names(x$aliased)
+    )]
+    if (!is.null(x$correlation)) {
+      dimnames(display$correlation) <- rep(
+        list(rownames(display$coefficients)), 2L
+      )
+    }
+    kardl_print_at_width(print(display, ...))
+  }
+  invisible(x)
+}
+
+#' @export
+#' @method print kardl_longrun
+#' @noRd
+print.kardl_longrun <- function(x, ...) {
+  display <- x
+  class(display) <- setdiff(
+    class(display), c("kardl_longrun", "kardl_ecm_stage")
+  )
+  if (kardl_get("lag_notation") == "kardl") {
+    print(display, ...)
+  } else {
+    source <- if (inherits(x, "kardl_ecm_stage")) x else x$original_model
+    names(display$coefficients) <- kardl_display_labels(
+      names(x$coefficients), kardl_model_lag_terms(source)
+    )
+    kardl_print_at_width(print(display, ...))
+  }
+  invisible(x)
+}
+
+#' @export
+#' @method print kardl_ecm_stage
+#' @noRd
+print.kardl_ecm_stage <- print.kardl_longrun
+
+#' @export
+#' @method summary kardl_ecm_stage
+#' @noRd
+summary.kardl_ecm_stage <- summary.kardl_lm

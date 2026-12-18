@@ -5,19 +5,29 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Estimate ARDL and NARDL Models — kardl"><meta name="description" content="
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Estimate ARDL and NARDL Models — kardl"><meta name="description" content='
 This function estimates an Autoregressive Distributed Lag (ARDL) or Nonlinear
 ARDL (NARDL) model based on the provided data and model formula.
 It allows for flexible specification of variables, including deterministic
 terms, asymmetric variables, and trend components.
 The function also supports automatic lag selection using various information
-criteria."><meta property="og:description" content="
+criteria.
+By default, lag candidates may use different effective response rows.
+Set selection_sample = "common" to fit all evaluated candidates
+and the selected refit on one response-row set. Dividing scores by sample
+size alone does not establish different-data likelihood comparability.
+See model_criterion for score definitions and AICc counts.'><meta property="og:description" content='
 This function estimates an Autoregressive Distributed Lag (ARDL) or Nonlinear
 ARDL (NARDL) model based on the provided data and model formula.
 It allows for flexible specification of variables, including deterministic
 terms, asymmetric variables, and trend components.
 The function also supports automatic lag selection using various information
-criteria."></head><body>
+criteria.
+By default, lag candidates may use different effective response rows.
+Set selection_sample = "common" to fit all evaluated candidates
+and the selected refit on one response-row set. Dividing scores by sample
+size alone does not establish different-data likelihood comparability.
+See model_criterion for score definitions and AICc counts.'></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -25,7 +35,7 @@ criteria."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">kardl</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,7 +72,12 @@ ARDL (NARDL) model based on the provided data and model formula.
 It allows for flexible specification of variables, including deterministic
 terms, asymmetric variables, and trend components.
 The function also supports automatic lag selection using various information
-criteria.</p>
+criteria.
+By default, lag candidates may use different effective response rows.
+Set <code>selection_sample = "common"</code> to fit all evaluated candidates
+and the selected refit on one response-row set. Dividing scores by sample
+size alone does not establish different-data likelihood comparability.
+See <code><a href="model_criterion.html">model_criterion</a></code> for score definitions and AICc counts.</p>
     </div>
 
     <div class="section level2">
@@ -75,7 +90,8 @@ criteria.</p>
 <span>  criterion <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  different_asym_lag <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  batch <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  <span class="va">...</span></span>
+<span>  <span class="va">...</span>,</span>
+<span>  selection_sample <span class="op">=</span> <span class="st">"candidate"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -112,8 +128,16 @@ short-run and long-run asymmetric decompositions.
 For example, <code>Asymmetric(x1 + x3)</code> applies asymmetric
 decomposition in both dynamics.</p></li>
 </ul></li>
-</ul><p>A <strong>trend</strong> term may be included to capture deterministic linear
-time trends by simply adding <code>trend</code> to the formula.</p>
+</ul><p>A bare <code>trend</code> term generates the observation index <code>1, ..., n</code>
+as a deterministic linear time trend. If the data already contain a column
+named <code>trend</code>, this syntax raises an error rather than silently using
+that column. Use <code>deterministic(trend)</code> without a bare <code>trend</code>
+to include the supplied column as a fixed control; this does not activate
+the generated-trend flag used for automatic bounds-case selection.
+Rename the column to use it as a response or dynamic regressor, or to include
+it alongside a generated trend. Dot notation excludes the reserved name
+<code>trend</code>; include it explicitly via <code>deterministic(trend)</code> if
+needed.</p>
 <p>The formula also supports the use of <code>.</code> to represent all available
 regressors in the supplied data (excluding the dependent variable),
 following standard R formula conventions.</p>
@@ -154,7 +178,8 @@ variables as needed for ARDL and NARDL estimation.</p></dd>
 
 <dt id="arg-maxlag">maxlag<a class="anchor" aria-label="anchor" href="#arg-maxlag"></a></dt>
 <dd><p>An integer specifying the maximum number of lags to be
-considered for the model. The default value is <code>4</code>. This
+considered for the model. The factory setting is <code>4L</code>;
+<code>NULL</code> inherits the current setting. This
 parameter sets an upper limit on the lag length during the model
 estimation process.</p>
 <p><strong><em>details</em></strong></p>
@@ -171,14 +196,26 @@ dataset and the context of the analysis:</p><ul><li><p>For small datasets or qui
 <li><p>For datasets with more observations or longer-term patterns, larger
 values (e.g., <code>maxlag = 8</code>) may be appropriate, though this increases
 computational time.</p></li>
-</ul></dd>
+</ul><p>Grid search modes <code>"grid"</code> and <code>"grid_custom"</code> require
+<code>maxlag &gt;= 2</code>. They enumerate lagged dependent differences from 1 to
+<code>maxlag - 1</code>, and regressor differences from 0 to <code>maxlag - 1</code>.
+A value of 1 gives an empty grid and is rejected explicitly. Use a numeric
+<code>mode</code> vector to specify the desired lags directly. These lag counts
+refer to differences in the conditional ECM, not the levels-ARDL orders.
+Function-valued criteria use <code>"quick"</code> or <code>"grid_custom"</code>;
+the tabulated <code>"grid"</code> mode supports built-in criteria only.</p></dd>
 
 
 <dt id="arg-mode">mode<a class="anchor" aria-label="anchor" href="#arg-mode"></a></dt>
 <dd><p>Specifies the mode of estimation and output control. This
 parameter determines how the function handles lag estimation and what
 kind of feedback or control is provided during the process. The
-available options are:</p>
+available options are:
+Automatic modes require one non-missing character value without
+dimensions: <code>"quick"</code>, <code>"grid"</code> or <code>"grid_custom"</code>.
+Multiple names, unknown names, and character matrices/arrays are
+rejected before lag selection. Numeric fixed-lag orders are described
+below.</p>
 <ul><li><p><strong>"quick"</strong> (default):
 Displays progress and messages in the console while the function
 estimates the optimal lag values. This mode is suitable for
@@ -220,8 +257,17 @@ for model selection, but this is only supported for
 or BIC). For more information on available criteria, see the
 <code><a href="model_criterion.html">model_criterion</a></code> function documentation.</p><ul><li><p>When using a numeric vector, ensure the order of lag values matches
 the variables in your formula.</p></li>
-<li><p>If using named vectors, double-check the variable names to avoid
-mismatches or unintended results.</p></li>
+<li><p>Fixed lag orders must be a nonempty, finite plain numeric vector with
+integer or double storage, no class and no matrix/array dimensions.
+Factors, dates, date-times, durations and <code>AsIs</code> objects are refused
+before arithmetic; class or unit information is not silently stripped.
+Supply ordinary numeric lag counts after checking their meaning. Existing
+whole-number and nonnegative requirements still apply.</p></li>
+<li><p>Named vectors must give each expected model component exactly once,
+with no missing, empty, duplicate or unknown names. Reordered valid names
+are supported. The error lists expected names, including the dependent
+variable and separate positive/negative short-run components. Fixed
+deterministic controls do not consume lag-vector entries.</p></li>
 <li><p>This mode bypasses the automatic lag optimization and assumes the
 user-defined lags are correct.</p></li>
 </ul></li>
@@ -254,7 +300,16 @@ for more details on using custom criteria.</p></dd>
 
 <dt id="arg-different-asym-lag">different_asym_lag<a class="anchor" aria-label="anchor" href="#arg-different-asym-lag"></a></dt>
 <dd><p>A logical value indicating whether to allow
-different lag lengths for positive and negative decompositions.</p></dd>
+different lag lengths for the positive and negative partial-sum
+decompositions of asymmetric regressors.</p><ul><li><p><code>TRUE</code> (default): positive and negative branches may
+receive different lag orders within the chosen search.</p></li>
+<li><p><code>FALSE</code>: the same lag order is imposed on both branches.</p></li>
+</ul><p>When <code>different_asym_lag = TRUE</code> the short-run symmetry test
+(see <code><a href="symmetrytest.html">symmetrytest</a></code>) compares the cumulative sums of the
+two branches, which may contain unequal numbers of coefficients.
+Lag selection is performed on the same data that is subsequently
+used for the symmetry test; the reported test statistic does not
+account for this selection.</p></dd>
 
 
 <dt id="arg-batch">batch<a class="anchor" aria-label="anchor" href="#arg-batch"></a></dt>
@@ -272,6 +327,15 @@ performed in a single batch.</p></dd>
 <dd><p>Additional arguments that can be passed to the function. These
 arguments can be used to specify other settings or parameters that
 are not explicitly defined in the main arguments.</p></dd>
+
+
+<dt id="arg-selection-sample">selection_sample<a class="anchor" aria-label="anchor" href="#arg-selection-sample"></a></dt>
+<dd><p>A fully named, per-call policy: <code>"candidate"</code>
+retains existing candidate-specific rows (default); <code>"common"</code>
+uses complete cases of the maximum-lag union of the automatic search.
+It is not a <code><a href="kardl_set.html">kardl_set()</a></code> option. Common mode requires unweighted
+OLS without forwarded weights, offset, subset or na.action; numeric
+fixed-lag mode is not supported with this policy.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -310,7 +374,11 @@ the estimated ARDL or NARDL model.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The general formula for the long-run model is specified as follows:
+    <p>The original estimation call is stored in <code>est_info$original_call</code> and
+displayed
+by <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>. The internal <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> call remains
+in <code>call</code>; resolved settings are recorded in <code>args_info</code>.</p>
+<p>The general formula for the long-run model is specified as follows:
 $$
 \begin{aligned}
  \Delta {y}_t =  c  +  \eta _0   {y}_{t-1} + \sum_{j=1}^{p}
@@ -370,6 +438,109 @@ This notation is used by default and remains valid unless modified through
 the <code><a href="kardl_set.html">kardl_set()</a></code> function.</p>
     </div>
     <div class="section level2">
+    <h2 id="defaults-and-settings-precedence">Defaults and settings precedence<a class="anchor" aria-label="anchor" href="#defaults-and-settings-precedence"></a></h2>
+
+
+<p>The <code>NULL</code> defaults in the signature mean inherit the current value
+from <code><a href="kardl_set.html">kardl_set</a></code>. An explicit non-NULL argument takes precedence
+over that setting. Initial (factory) settings are <code>maxlag = 4L</code>,
+<code>mode = "quick"</code>, <code>criterion = "AIC"</code>,
+<code>different_asym_lag = TRUE</code>, and <code>batch = "1/1"</code>.
+Formula and data have no factory values and must be supplied in the call
+or stored settings. Inspect settings with <code><a href="kardl_get.html">kardl_get</a></code> and
+restore factory values with <code><a href="kardl_reset.html">kardl_reset</a></code>. For reproducible
+scripts, specify the modeling arguments explicitly or reset settings first.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="methodological-basis">Methodological basis<a class="anchor" aria-label="anchor" href="#methodological-basis"></a></h2>
+
+
+<p>The linear ARDL and long-run normalization follow Pesaran and Shin (1999).
+The unrestricted conditional ECM and its bounds-testing framework are
+from Pesaran, Shin, and Smith (2001); see <code><a href="pssf.html">pssf</a></code> and
+<code><a href="psst.html">psst</a></code> for the actual restrictions and reference-table scope.
+Positive/negative partial sums and short-/long-run asymmetry follow Shin,
+Yu, and Greenwood-Nimmo (2014). Formula role combinations and separate
+component lag searches are package interfaces to these fitted equations;
+these references do not validate every selected specification or imply
+that asymmetry establishes cointegration.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="selection-sample">Selection sample<a class="anchor" aria-label="anchor" href="#selection-sample"></a></h2>
+
+
+<p>The common policy constructs all lags, partial sums and generated trends
+before choosing response rows. Its lag ceiling is <code>maxlag</code> for quick
+selection and <code>maxlag - 1</code> for both grids. Complete cases include the
+response, all candidate level/difference columns and deterministic controls.
+The mask covers the whole search even when a grid batch evaluates only part
+of it; quick remains a heuristic and is not guaranteed to find a grid
+optimum.
+Full histories and original row numbers are retained. Inspect
+<code>est_info$selection_sample</code> for rows, time values, effective n and
+ceiling.
+Interior omissions remain gaps; they are not imputed or compressed into
+consecutive time periods. Existing bootstrap contiguity checks still apply.
+A common row set does not establish correct dynamics, stable parameters,
+robust inference or finite-sample calibration after lag selection.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="scope-and-assumptions">Scope and assumptions<a class="anchor" aria-label="anchor" href="#scope-and-assumptions"></a></h2>
+
+
+<p>The package fits one response conditional on multiple regressors through
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">stats::lm()</a></code>. It does not estimate a joint multivariate feedback
+system or impose instruments, exclusion/sign restrictions, or another
+structural shock identification design. Dynamic multipliers describe
+specified regressor changes conditional on that fitted equation. A policy
+rate change or positive/negative partial sum is not automatically an
+exogenous policy shock; see Nakamura and Steinsson (2018) for identification
+in macroeconomics.</p>
+<p>The conditional ARDL/bounds framework requires suitable long-run forcing
+restrictions for the conditioning regressors, a justified deterministic
+case, relevant I(0)/I(1) orders excluding I(2), and adequate disturbance
+dynamics. Feedback/endogeneity can undermine the maintained conditional
+interpretation; adding lags does not itself verify those restrictions.
+Full lag dynamics determine stability. Information-criterion selection,
+non-rejection of a diagnostic, or a negative adjustment coefficient alone
+does not establish these conditions.</p>
+<p>There is no automatic structural-break detection or time-varying coefficient
+estimation. A supplied level-shift dummy does not automatically account for
+slope or variance breaks. No high-dimensional regularization, distributed
+fitting, or heavy-tail-robust estimator/calibration is provided. Large lag
+searches can become costly as regressor counts and lag bounds grow;
+<code>batch</code> partitions a grid search without launching workers or combining
+partitions automatically. No large-data benchmark is claimed.</p>
+<p>Finite-moment and distribution assumptions for the chosen inference still
+matter with outliers or heavy tails. Arbitrary covariance substitutions do
+not automatically recalibrate PSS/Narayan bounds or multiplier intervals.
+The implemented <code><a href="bootstrap.html">bootstrap</a></code> uses independent centered residuals
+conditional on regressor paths and selected lags, assumes homoskedastic
+innovations, and does not account for lag selection or provide simultaneous
+bands, robust cointegration testing, or structural identification.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Pesaran, M. H. and Shin, Y. (1999). An autoregressive distributed-lag
+modelling approach to cointegration analysis. In S. Strom (ed.),
+<em>Econometrics and Economic Theory in the 20th Century</em>, pp. 371–413.
+Cambridge University Press. <a href="https://doi.org/10.1017/CCOL521633230.011" class="external-link">doi:10.1017/CCOL521633230.011</a>
+.</p>
+<p>Pesaran, M. H., Shin, Y., and Smith, R. J. (2001). Bounds testing approaches
+to the analysis of level relationships. Journal of Applied Econometrics,
+16(3), 289–326. <a href="https://doi.org/10.1002/jae.616" class="external-link">doi:10.1002/jae.616</a>
+.</p>
+<p>Shin, Y., Yu, B., and Greenwood-Nimmo, M. (2014). Modelling asymmetric
+cointegration and dynamic multipliers in a nonlinear ARDL framework.
+In R. C. Sickles and W. C. Horrace (eds.), <em>Festschrift in Honor of
+Peter Schmidt: Econometric Methods and Applications</em>, pp. 281–314.
+Springer. <a href="https://doi.org/10.1007/978-1-4899-8008-3_9" class="external-link">doi:10.1007/978-1-4899-8008-3_9</a>
+.</p>
+<p>Nakamura, E. and Steinsson, J. (2018). Identification in macroeconomics.
+Journal of Economic Perspectives, 32(3), 59–86. <a href="https://doi.org/10.1257/jep.32.3.59" class="external-link">doi:10.1257/jep.32.3.59</a>
+.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="ecm.html">ecm</a></code>, <code><a href="kardl_set.html">kardl_set</a></code>,
 <code><a href="kardl_get.html">kardl_get</a></code>, <code><a href="kardl_reset.html">kardl_reset</a></code>,
@@ -405,7 +576,7 @@ the <code><a href="kardl_set.html">kardl_set()</a></code> function.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> lm(formula = my_formula, data = model_data)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(mode = "grid_custom", criterion = "BIC", batch = "2/3")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  </span>
@@ -428,7 +599,7 @@ the <code><a href="kardl_set.html">kardl_set()</a></code> function.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> lm(formula = my_formula, data = model_data)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(mode = c(2, 1, 1, 3))</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  </span>
@@ -449,7 +620,7 @@ the <code><a href="kardl_set.html">kardl_set()</a></code> function.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">kardl_model2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> lm(formula = my_formula, data = model_data)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(mode = c(2, 1, 1, 3))</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Residuals:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Min      1Q  Median      3Q     Max </span>
@@ -493,7 +664,7 @@ the <code><a href="kardl_set.html">kardl_set()</a></code> function.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> lm(formula = my_formula, data = model_data)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(formula = DriversKilled ~ . + deterministic(law))</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        (Intercept)    L1.DriversKilled          L1.drivers            L1.front  </span>
@@ -519,7 +690,8 @@ the <code><a href="kardl_set.html">kardl_set()</a></code> function.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> lm(formula = my_formula, data = model_data)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(formula = DriversKilled ~ PetrolPrice + drivers + Lasymmetric(PetrolPrice), </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     data = Seatbelts, maxlag = 3, mode = "grid_custom")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            (Intercept)        L1.DriversKilled  L1.asyP_PetrolPrice_PP  </span>
@@ -539,7 +711,7 @@ the <code><a href="kardl_set.html">kardl_set()</a></code> function.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> lm(formula = my_formula, data = model_data)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(mode = "grid_custom")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  </span>
@@ -560,7 +732,7 @@ the <code><a href="kardl_set.html">kardl_set()</a></code> function.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> lm(formula = my_formula, data = model_data)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(mode = c(1, 2, 3, 0))</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  </span>
@@ -609,7 +781,7 @@ the <code><a href="kardl_set.html">kardl_set()</a></code> function.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> lm(formula = my_formula, data = model_data)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kardl(data = ., mode = "grid_custom")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              (Intercept)          L1.DriversKilled    L1.asyP_PetrolPrice_PP  </span>

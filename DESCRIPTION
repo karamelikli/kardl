@@ -1,8 +1,8 @@
 Package: kardl
 Type: Package
 Title: Make Symmetric and Asymmetric ARDL Estimations
-Version: 2.0.7
-Authors@R: 
+Version: 2.2.0
+Authors@R:
   c(person(given = "Huseyin",
            family = "karamelikli",
            role = c("aut", "cre"),
@@ -11,24 +11,24 @@ Authors@R:
     person(given = "Huseyin Utku",
            family = "Demir",
            role = "aut",
-           comment = c(ORCID = "0000-0002-9140-0362")) 
+           comment = c(ORCID = "0000-0002-9140-0362"))
            )
 Maintainer: Huseyin karamelikli <hakperest@gmail.com>
-Description: Implements estimation procedures for Autoregressive Distributed Lag (ARDL) 
-    and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both 
-    short- and long-run relationships in time series data under mixed orders of integration. 
-    The package supports simultaneous modeling of symmetric and asymmetric regressors, 
-    flexible treatment of short-run and long-run asymmetries, and automated equation handling. 
-    It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F 
-    and t bounds tests, and narayan test. 
-    Methodological foundations are provided in Pesaran, Shin, and Smith (2001) 
-    <doi:10.1016/S0304-4076(01)00049-5> and Shin, Yu, and Greenwood-Nimmo (2014, ISBN:9780123855079).
+Description: Implements estimation procedures for Autoregressive Distributed Lag (ARDL)
+    and Nonlinear ARDL (NARDL) models, which allow researchers to investigate both
+    short- and long-run relationships in time series data under mixed orders of integration.
+    The package supports simultaneous modeling of symmetric and asymmetric regressors,
+    flexible treatment of short-run and long-run asymmetries, and automated equation handling.
+    It includes several cointegration testing approaches such as the Pesaran-Shin-Smith F
+    and auxiliary t bounds statistics, with Narayan finite-sample F critical values.
+    Methodological foundations are provided in Pesaran, Shin, and Smith (2001)
+    <doi:10.1002/jae.616> and Shin, Yu, and Greenwood-Nimmo (2014) <doi:10.1007/978-1-4899-8008-3_9>.
 License: GPL-3
 Encoding: UTF-8
 LazyData: true
 LazyDataCompression: xz
 Imports: stats, msm, lmtest, lifecycle, nlWaldTest, car, ggplot2, utils
-Suggests: 
+Suggests:
     knitr,
     rmarkdown,
     magrittr,
@@ -50,5 +50,5 @@ Config/testthat/edition: 3
 URL: https://karamelikli.github.io/kardl/, https://github.com/karamelikli/kardl
 BugReports: https://github.com/karamelikli/kardl/issues
 Roxygen: list (markdown = TRUE, roclets = c ("namespace", "rd", "srr::srr_stats_roclet"))
-RoxygenNote: 7.3.1 
+RoxygenNote: 7.3.1
 Config/roxygen2/version: 8.0.0
